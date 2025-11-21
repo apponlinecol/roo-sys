@@ -1,0 +1,1 @@
+<?php session_destroy(); echo '<script> setTimeout( function() { window.location = "'.$url.'"; },1) </script>';

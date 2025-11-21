@@ -1,0 +1,16 @@
+/vendor/
+/node_modules/
+.env
+*.log
+*.cache
+.idea/
+.vscode
+*.webp
+*.png
+*.jpg
+
+# Ignora todos los .js
+*.js
+
+# Pero incluye solo los .min.js
+!*.min.js

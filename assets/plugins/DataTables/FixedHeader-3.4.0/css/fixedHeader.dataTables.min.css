@@ -1,0 +1,1 @@
+table.fixedHeader-floating{background-color:#fff}table.fixedHeader-floating.no-footer{border-bottom-width:0}table.fixedHeader-locked{position:absolute!important;background-color:#fff}@media print{table.fixedHeader-floating{display:none}}html.dark table.fixedHeader-floating,html.dark table.fixedHeader-locked{background-color:var(--dt-html-background)}
