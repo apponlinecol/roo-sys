@@ -512,18 +512,26 @@ function renderDynamicTable(string $table, array $tableData, string $tableId, bo
 /**
  * Render a text input field floating.
  *
- * @param string $name         Name of the input element.
- * @param string $row          Row bootstrap.
- * @param string $value        Value input.
- * @param string $label        label use.
- * @return string              HTML for the input field floating.
+ * @param string $name      Name of the input element.
+ * @param string $rows      Row bootstrap.
+ * @param string $value     Value input.
+ * @param string $label     label use.
+ * @param string $reqClass  required class use.
+ * @param string $class     class use.
+ * @return string           HTML for the input field floating.
  */
-function renderInputFieldFloating(string $name, int $row, string $value, string $label, string $required=''): string {
+function renderInputFieldFloating( array $config ): string {
+    $name       = $config['name'] ?? '';
+    $rows       = $config['rows'] ?? '';
+    $value      = $config['value'] ?? '';
+    $label      = $config['label'] ?? '';
+    $reqClass   = $config['reqClass'] ?? '';
+    $class      = $config['class'] ?? '';
+    
     return <<<HTML
-    <div class="col-md-{$row}">
+    <div class="col-md-{$rows}">
         <div class="form-floating">
-            <input type="text" class="form-control text-center {$required}" id="{$name}" name="{$name}"
-                value="{$value}" placeholder="">
+            <input type="text" class="form-control text-center {$reqClass} {$class}" id="{$name}" name="{$name}" value="{$value}" placeholder="">
             <label for="product">{$label}</label>
         </div>
     </div>
@@ -595,6 +603,9 @@ function renderSelectFieldFloating( array $config ): string {
     </div>
     HTML;
 }
+
+
+
 
 /**
  * Validate the images that are registered in the database with the folder.

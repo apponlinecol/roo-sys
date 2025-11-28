@@ -7,12 +7,8 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
     $suppliers = ControllerGeneral::ctrRecord('all', 'suppliers', ['status'=>1]);
     $ecommerce = ControllerGeneral::ctrRecord('single', 'ecommerce', ['id'=>1]);
 
-    $care = json_decode( $ecommerce['images_care'], true );
-
     if ($product) {
         $val = true;
-
-        $available = $product['characteristics'] ?: "";
 
         $relativePath = str_replace('../', '', $product['main_image'] ?? '');
         $mainImage = (file_exists($relativePath) && is_file($relativePath))
@@ -53,6 +49,22 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
         function e($value) { return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8'); }
         ob_start();
 ?>
+
+<style>
+    .form-floating > .form-control {
+        height: 70px !important;
+        padding-top: 2rem !important;
+        padding-bottom: .75rem !important;
+        line-height: 1.3 !important;
+    }
+    .form-floating > .form-control.text-center {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+</style>
+
         <div class="page">
             <div class="alert bg-color text-white p-1 mb-1 shadow-sm d-flex ">
                 <b class="text-capitalize">Detalle producto</b>
@@ -79,48 +91,68 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
                                 <li class="nav-item"><button class="btn " data-bs-toggle="tab" href="#ecommerceData">E-commerce</button></li>
                             </ul>
 
-                            <div class="tab-content mt-4">
-                                <div class="tab-pane container active" id="dataStore">
-                                    <form id="formStore" method="post">
-                                        <?php (new ControllerAction())->reference(); ?>
+                            <form id="formStore" method="post"> <?php (new ControllerAction())->reference(); ?>
+                                <div class="tab-content mt-4">
+                                    <div class="tab-pane container active" id="dataStore">
                                         <input type="hidden" id="idr" name="id" value="<?= e($product['id']) ?>">
-                                        <div class="row g-1">
+                                        <div class="row g-2">
                                             <div class="col-md-12">
-                                                <div class="row g-1">
-                                                    <?= renderInputFieldFloating('ref', 3, e($product['ref']), 'Referencia', 'store') ?>
-                                                    <?= renderInputFieldFloating('product', 5, e($product['product']), 'Producto', 'store') ?>
-                                                    <?= renderSelectFieldFloating(['name'=>'supplier', 'label'=>'Proveedor', 'rows'=>4, 'data'=>$suppliers, 'iconClass'=>'txtCategory', 'valueField'=>'id',  'textField'=>'supplier', 'selected'=>$product['supplier'] ]) ?>
-                                                    <?= renderInputFieldFloating('price1', 4, e($product['price1']), 'Precio', 'store') ?>
-                                                    <?= renderInputFieldFloating('cost', 4, e($product['cost']), 'Costo', 'store') ?>
+                                                <div class="row g-2">
+                                                    <?= renderInputFieldFloating(['name'=>'ref', 'rows'=>3, 'label'=>'Referencia', 'value'=>$product['ref'], 'reqClass'=>'store' ]) ?>
+                                                    <?= renderInputFieldFloating(['name'=>'product', 'rows'=>5, 'label'=>'Producto', 'value'=>$product['product'], 'reqClass'=>'store' ]) ?>
+                                                    <?= renderSelectFieldFloating(['name'=>'supplier_id', 'label'=>'Proveedor', 'rows'=>4, 'data'=>$suppliers, 'iconClass'=>'txtCategory', 'valueField'=>'id',  'textField'=>'supplier', 'selected'=>$product['supplier_id'] ]) ?>
+                                                    <?= renderInputFieldFloating(['name'=>'price1', 'rows'=>4, 'label'=>'Precio', 'value'=>$product['price1'], 'reqClass'=>'store', 'class'=>'formatDecimal formatDecimalFromDB' ]) ?>
+                                                    <?= renderInputFieldFloating(['name'=>'cost', 'rows'=>4, 'label'=>'Costo', 'value'=>$product['cost'], 'reqClass'=>'store', 'class'=>'formatDecimal formatDecimalFromDB' ]) ?>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="d-flex mt-2">
-                                            <button type="button" class="btn btn-corporate btn-sm ms-auto" id="btnUpdateStore"> Guardar cambios </button>
-                                        </div>
-                                </div>
-                                <div class="tab-pane container " id="ecommerceData">
-                                        <div class="row g-1">
-                                            <div class="col-md-12">
-                                                <div class="row g-1">
-                                                    <?= renderInputFieldFloating('name_product', 4, e($product['name_product']), 'Nombre web', 'ecommerce') ?>
-                                                    <?= renderTextareaFieldFloating('description', 8, e($product['description']), 1, 'Descripción', 'ecommerce') ?>
-                                                    <?= renderSelectFieldFloating([ 'name'=>'category', 'label'=>'Categoria', 'rows'=>4,'data'=>$tags, 'icon'=>'fas fa-plus-circle', 'iconClass'=>'txtCategory', 'filterField'=>'type', 'filterValue'=>'category', 'valueField'=>'id', 'selected'=>$product['category'], 'requiredClass'=>'ecommerce' ]) ?>
-                                                    <?= renderSelectFieldFloating([ 'name'=>'type', 'label'=>'Tipo', 'rows'=>4,'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'edition', 'valueField'=>'code', 'selected'=>$product['type'], 'requiredClass'=>'ecommerce' ]) ?>
-                                                    <?= renderSelectFieldFloating([ 'name'=>'care', 'label'=>'Cuidados', 'rows'=>4,'data'=>$care, 'valueField'=>'id', 'textField'=>'name', 'selected'=>$product['care'] ]) ?>
-                                                    <?= renderInputFieldFloating('price3', 4, e($product['price3']), 'Precio web', 'ecommerce') ?>
-                                                    <?= renderInputFieldFloating('discount_value', 4, e($product['discount_value']), 'Valor dto', 'ecommerce') ?>
-                                                    <?= renderInputFieldFloating('discount_percentage', 4, e($product['discount_percentage']), 'Porcentaje dto', 'ecommerce') ?>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-12">
-                                                <div class="row g-1">
-                                                    <div class="col-md-12">
-                                                        <div class="form-floating" id="keywordsBox"> </div>
+                                        <div class="col-md-12 mt-3">
+                                                <div class="card" id="blqImages">
+                                                    <a class="btn vertical-center boxIcon" data-bs-toggle="collapse" href="#bodyAvailable">
+                                                        <span>Existencias</span> <i class="fas fa-angle-up ms-auto text-sm"></i>
+                                                    </a>
+                                                    <div class="collapse show pb-1 m-1" id="bodyAvailable">
+                                                        <div class="card">
+                                                            <div class="table-responsive p-1">
+                                                                <table class="table table-sm text-sm mb-0" id="tblAvailability">
+                                                                    <thead>
+                                                                        <tr> <th>Cantidad</th> <th>Tamaño</th> <th>Color</th> <th>Acciones</th> </tr>
+                                                                    </thead>
+                                                                    <tbody> </tbody>
+                                                                    <tfoot>
+                                                                        <tr>
+                                                                            <td> <?=renderInputField([ 'name'=>'qty', 'place'=>'Cantidad', 'class'=>'formatWhole text-center', 'reqClass'=>'rAva' ])?> </td>
+                                                                            <td> <?=renderSelectField([ 'name'=>'size', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'size', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
+                                                                            <td> <?=renderSelectField([ 'name'=>'color', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'color', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
+                                                                            <td> <button class="btn btn-corporate" id="btnAvailable" type="button" > <i class="far fa-check-square"></i> </button> </td>
+                                                                        </tr>
+                                                                    </tfoot>
+                                                                </table>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
+                                        <div class="d-flex mt-2">
+                                            <button type="button" class="btn btn-corporate btn-sm ms-auto" id="btnUpdateStore"> Guardar cambios </button>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane container " id="ecommerceData">
+                                        <div class="row g-2">
                                             <div class="col-md-12">
+                                                <div class="row g-2">
+                                                    <?= renderInputFieldFloating(['name'=>'name_product', 'rows'=>3, 'label'=>'Nombre web', 'value'=>$product['name_product'], 'reqClass'=>'ecommerce' ]) ?>
+                                                    <?= renderTextareaFieldFloating('description', 6, e($product['description']), 1, 'Descripción', 'ecommerce') ?>
+                                                    <?= renderSelectFieldFloating([ 'name'=>'category', 'label'=>'Categoria', 'rows'=>3,'data'=>$tags, 'icon'=>'fas fa-plus-circle', 'iconClass'=>'txtCategory', 'filterField'=>'type', 'filterValue'=>'category', 'valueField'=>'id', 'selected'=>$product['category'], 'requiredClass'=>'ecommerce' ]) ?>
+                                                    <?= renderInputFieldFloating(['name'=>'price3', 'rows'=>4, 'label'=>'Precio web', 'value'=>$product['price3'], 'reqClass'=>'ecommerce', 'class'=>'formatDecimal formatDecimalFromDB' ]) ?>
+                                                    <?= renderInputFieldFloating(['name'=>'discount_value', 'rows'=>4, 'label'=>'Valor dto', 'value'=>$product['discount_value'], 'reqClass'=>'ecommerce', 'class'=>'formatDecimal formatDecimalFromDB' ]) ?>
+                                                    <?= renderInputFieldFloating(['name'=>'discount_percentage', 'rows'=>4, 'label'=>'Porcentaje dto', 'value'=>$product['discount_percentage'], 'reqClass'=>'ecommerce', 'class'=>'formatDecimal formatDecimalFromDB' ]) ?>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12 mt-4">
+                                                <div class="form-floating" id="keywordsBox"> </div>
+                                            </div>
+                                            <div class="col-md-12 mt-3">
                                                 <div class="card" id="blqImages">
                                                     <a class="btn vertical-center boxIcon" data-bs-toggle="collapse" href="#bodyImages">
                                                         <span class="fw-bold">Imagenes secundarias</span> <i class="fas fa-angle-down ms-auto text-sm"></i>
@@ -138,16 +170,16 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
                                                             </div>
                                                         </div>
                                                     </div>
-
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="d-flex mt-2">
                                             <button type="button" class="btn btn-corporate btn-sm ms-auto" id="btnUpdateEcommerce"> Guardar cambios </button>
                                         </div>
-                                    </form>
+                                    </div>
                                 </div>
-                            </div>
+                            </form>
+
                         </div>
                     </div>
                 </div>
@@ -157,7 +189,7 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
             <script>
                 const idr = <?= $routes[2] ?>;
                 const product = <?= json_encode($product, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
-                const available = "<?= $available ?>";
+                const available = JSON.parse(<?= json_encode($product['available'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?> || '[]');
                 const images = <?= json_encode($validImages, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
                 const previewConfig = <?= json_encode($initialPreviewConfig, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
                 directory = "<?= $directory ?>";
@@ -181,57 +213,6 @@ if (!$val):
 <?php endif; ?>
 
 
-
-
-<div class="modal" id="modalAvailability">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="d-flex justify-content-between p-3">
-                <h6>Carga inventario</h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="field mb-1">
-                    <input class="form-control required available" id="cant" placeholder="Cantidad" />
-                    <i class="fat fas fa-hashtag" data-bs-toggle="tooltip" data-bs-placement="left" title="Cantidad"></i>
-                </div>
-                <div class="field mb-1">
-                    <select class="form-control required available" id="size">
-                        <option value="">Tamaño</option><?php foreach ($tags as $row) {
-                                                            if ($row['type'] == 'size') {
-                                                                echo '<option value="' . $row['id'] . '">' . $row['name'] . '</option>';
-                                                            }
-                                                        } ?>
-                    </select>
-                    <i class="fat fas fa-ruler-combined" data-bs-toggle="tooltip" data-bs-placement="left" title="Tamaño"></i>
-                </div>
-                <div class="field mb-1">
-                    <select class="form-control required available" id="color">
-                        <option value="">Color</option><?php foreach ($tags as $row) {
-                                                            if ($row['type'] == 'color') {
-                                                                echo '<option value="' . $row['id'] . '" cod="' . $row['other'] . '">' . $row['name'] . '</option>';
-                                                            }
-                                                        } ?>
-                    </select>
-                    <i class="fat fas fa-palette" data-bs-toggle="tooltip" data-bs-placement="left" title="Color"></i>
-                </div>
-                <div class="field mb-1">
-                    <select class="form-control required " id="fit">
-                        <option value="">Fit</option><?php foreach ($tags as $row) {
-                                                            if ($row['type'] == 'fit') {
-                                                                echo '<option value="' . $row['id'] . '" >' . $row['name'] . '</option>';
-                                                            }
-                                                        } ?>
-                    </select>
-                    <i class="fat fas fa-tshirt" data-bs-toggle="tooltip" data-bs-placement="left" title="Fit"></i>
-                </div>
-                <div class="d-flex mt-3">
-                    <button class="btn btn-secondary btn-sm ms-auto" type="button" id="btnSaveAvailability">Guardar</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
 
 <div class="modal fade" id="modalTags">
     <div class="modal-dialog modal-sm">

@@ -111,14 +111,14 @@ $user['role'] != 3 ? $home = $url . 'dashboard/' . current_date('date') : $home 
                 </a>
             </li>
 
-            <li class="nav-item me-4">
+            <!-- <li class="nav-item me-4">
                 <a href="<?= $url.'commercial/orders/0' ?>" class="text-decoration-none" data-bs-toggle="tooltip" data-bs-placement="left" title="Pedidos por gestionar" >
                     <div class="position-relative hand">
                         <i class="far fa-list-alt fs-6 text-dark"></i>
                         <span id="ordersNotification" class="badge bg-success text-dark rounded-pill position-absolute d-flex align-items-center justify-content-center notification"></span>
                     </div>
                 </a>
-            </li>
+            </li> -->
 
             <li class="nav-item ms-1">
                 <a href="<?= $url . 'exit' ?>" class="btn btn-corporate btn-sm p-1" data-bs-toggle="tooltip" data-bs-placement="left" title="Cerrar sesión">

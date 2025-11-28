@@ -94,36 +94,6 @@ class ControllerAction {
             else { alert('Correo electrónico ya esta almacenado', 'Este correo ya está registrado con otro proveedor, no puede existir el mismo correo para otro proveedor, actualice los datos del que ya existe.', 'warning'); }
         }
     }
-    static public function raw_materials(): void {
-        if (isset($_POST['raw_material'])) {
-
-            if ($_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
-
-            $mea = ControllerGeneral::ctrRecord('single', 'measure', ['id' => $_POST['measure']]);
-
-            $ignoredFields = [];
-            $data = [];
-            foreach ($_POST as $field => $value) {
-                if (in_array($field, $ignoredFields) || $value === '') continue;
-                $value = trim($value);
-                if ($field === 'cost') { $value = str_replace('.', '', $value); } ;
-                if ( $field === 'measure' ) {
-                    $cost = str_replace(',', '', $_POST['cost']) /$mea['standar'] ;
-                    $data['standard_cost'] = $cost ;
-                };
-                $data[$field] = $value;
-            }
-            $data['measure_standar'] = $mea['base_unit'];
-
-            $reply = ($_POST['id'] == 0)
-                ? ModelsGeneral::mdlInsertRow('raw_materials', $data)
-                : ModelsGeneral::mdlUpdateRow('raw_materials', $data);
-
-            if (is_numeric($reply)) { alert('Datos guardados con éxito', 'Los datos de producto fueron guardados correctamente.', 'success'); }
-            else { alert('Ocurrió un error', 'No se pudo guardar el producto. Inténtelo nuevamente.', 'error'); }
-            
-        }
-    }
 
     static public function purchase(): void {
         if (isset($_POST['purchase'])){
@@ -308,12 +278,14 @@ class ControllerAction {
             if (!isset($_POST['id']) || !is_numeric($_POST['id'])) { alert('Error', 'ID de usuario inválido.', 'error'); return; }
 
             $data = [];
-            foreach ($_POST as $field => $value) {
-                if ($value !== '' && $field != 'images') {
-                    $data[$field] = is_string($value) ? trim($value) : $value;
-                }
-            }
+            $numericFields = ['price1', 'price2', 'price3', 'discount_value', 'discount_percentage'];
 
+            foreach ($_POST as $field => $value) {
+                if ($value === '' || $field === 'images') continue;
+                $value = trim($value);
+                if (in_array($field, $numericFields, true)) { $value = str_replace('.', '', $value); $value = str_replace(',', '.', $value); }
+                $data[$field] = $value;
+            }
             $reply = ($_POST['id'] == 0)
                 ? ModelsGeneral::mdlInsertRow('references', $data)
                 : ModelsGeneral::mdlUpdateRow('references', $data);

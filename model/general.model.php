@@ -7,7 +7,8 @@ class ModelsGeneral {
     const NUMERIC_STR_FIELDS = [
         'city_code', 'state_code',
         'subtotal', 'discount', 'total', 'cash', 'card', 'other', 'balance', 'payment',
-        'tax1', 'tax2', 'icui', 'rtefte', 'rteica', 'rteiva', 'value', 'cost', 'quantity'
+        'tax1', 'tax2', 'icui', 'rtefte', 'rteica', 'rteiva', 'value', 'cost', 'quantity',
+        'price1', 'price2', 'price3', 'discount_percentage'
     ];
 
 

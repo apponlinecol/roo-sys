@@ -119,19 +119,9 @@ class AjaxGeneral{
         $data = $this->data;
         $table = $data['add'] ?? null;
 
-        $allowedTables = ['blog_block'];
+        $allowedTables = ['references'];
 
-        if (!in_array($table, $allowedTables, true)) {
-            http_response_code(403);
-            echo json_encode(['status' => 'error', 'msg' => 'Tabla no permitida']);
-            return;
-        }
-
-        if (!$table) {
-            http_response_code(400);
-            echo json_encode(['status' => 'error', 'msg' => 'Tabla no especificada']);
-            return;
-        }
+        if (!in_array($table, $allowedTables, true)) { http_response_code(403); echo json_encode(['status' => 'error', 'msg' => 'Tabla no permitida']); return; }
 
         unset($data['add']);
 
@@ -145,16 +135,53 @@ class AjaxGeneral{
     public function ajaxUpdateRow() {
         $data  = $this->data ?? [];
         $table = $data['updatePost'] ?? null;
-        $typ = $data['typ'] ?? 0;
-
-        $allowedTables = ['policies_conditions','processes','sliders','terminals', 'blog', ''];
-
+        
+        $allowedTables = ['references'];
         if (!$table || !in_array($table, $allowedTables, true)) {
-            http_response_code($table ? 403 : 400); echo json_encode([ 'status' => 'error', 'msg'    => $table ? 'Tabla no permitida' : 'Tabla no especificada' ]); return;
+            http_response_code($table ? 403 : 400); echo json_encode([ 'status' => 'error', 'msg' => $table ? 'Tabla no permitida' : 'Tabla no especificada' ]); return;
         }
 
-        unset($data['updatePost']);
+        if ($table === 'references' && isset($data['field'], $data['idr']) && $data['field'] === 'available') {
+                
+            $newAvailability = json_decode($data['value'], true);
+            $referenceId = $data['idr'];
+            $isDeleteAction = isset($data['actionType']) && $data['actionType'] === 'delete';
 
+            $currentRecord = ControllerGeneral::ctrRecord('single', $table, ['id' => $referenceId]);
+            
+            $existingAvailabilities = json_decode($currentRecord['available'] ?? '[]', true);
+            
+            $tempAvailabilities = [];
+            foreach ($existingAvailabilities as $item) { $key = $item['size'] . '-' . $item['color']; $tempAvailabilities[$key] = $item; }
+            $newKey = $newAvailability['size'] . '-' . $newAvailability['color'];
+
+            if ($isDeleteAction) { if (isset($tempAvailabilities[$newKey])) { unset($tempAvailabilities[$newKey]); } }
+            else { $tempAvailabilities[$newKey] = $newAvailability; }
+            
+            $finalAvailabilities = array_values($tempAvailabilities);
+
+            $totalStock = 0;
+            $finalSizes = [];
+            $finalColors = [];
+
+            foreach ($finalAvailabilities as $item) {
+                $totalStock += (int)$item['qty'];
+                if (!in_array($item['size'], $finalSizes)) { $finalSizes[] = $item['size']; }
+                if (!in_array($item['color'], $finalColors)) { $finalColors[] = $item['color']; }
+            }
+            sort($finalSizes);
+            sort($finalColors);
+
+            $data['id']        = $referenceId; 
+            $data['available'] = json_encode($finalAvailabilities);
+            $data['stock']     = $totalStock; 
+            $data['size']      = json_encode($finalSizes); 
+            $data['color']     = json_encode($finalColors);
+            
+            unset($data['idr'], $data['field'], $data['value'], $data['actionType']);
+        }        
+
+        unset($data['updatePost']);
         $fieldMap = [ 'processes' => ['typ' => 'status'] ];
 
         if (isset($fieldMap[$table])) {
@@ -164,67 +191,6 @@ class AjaxGeneral{
         }
 
         $updateId = ControllerGeneral::ctrUpdateRow($table, $data);
-
-        if (!empty($data['raw_materia_assembling']) || !empty($data['raw_materia_finishing'])) {
-            $rawmaterial = $data['raw_materia_assembling']  ? json_decode($data['raw_materia_assembling'], true) : json_decode($data['raw_materia_finishing'], true) ;
-
-            foreach ($rawmaterial as $row) {
-
-                $id  = $row['idr'] ?? 0; $qty = $row['qty'] ?? 0;
-
-                $measure = ControllerGeneral::ctrRecord('single', 'measure', ['id'=>$row['um']] );
-                $rmInv = ControllerGeneral::ctrRecord('single', 'raw_materials_inventories', ['id'=>$id] );
-                $rm = ControllerGeneral::ctrRecord('single', 'raw_materials', ['id'=>$rmInv['raw_material_id']] );
-
-                $qtyT = $qty * $measure['standar'] ;
-                $cosT = $qtyT * $rm['standard_cost'] ;
-
-                $dataRM = [ 'id' => $id, 'cost' => $rmInv['cost'] - $cosT, 'quantity' => $rmInv['quantity'] - $qtyT ];
-
-                ModelsGeneral::mdlUpdateRow('raw_materials_inventories', $dataRM);
-            }
-        }
-
-        if ( $typ == 5 ) { 
-            $processes = ControllerGeneral::ctrRecord('single', 'processes', ['id' => $data['id']]);
-            $stockData = json_decode($data['finished_product'], true);
-
-            $sizesQty = []; $totalQty = 0;
-
-            foreach ($stockData as $item) {
-                $size = $item['size']; $qty = (int)$item['qty'];
-                $sizesQty[$size] = ($sizesQty[$size] ?? 0) + $qty; $totalQty += $qty;
-            }
-
-            $references = ControllerGeneral::ctrRecord('single', 'references', ['id' => $processes['product_id']]);
-
-            foreach ($stockData as $item){
-                $exi = ControllerGeneral::ctrRecord( 'single', 'storages', ['terminal_id' => 1, 'idr' => $item['idr'], 'size' => $item['size']] );
-                if ($exi) { ControllerGeneral::ctrUpdateRow('storages', [ 'id' => $exi['id'], 'quantity' => $exi['quantity'] + $item['qty'], ]); }
-                else {
-                    ControllerGeneral::ctrInsertRow('storages', [
-                        'terminal_id' => 0, 'terminal_name' => 'bodega',
-                        'idr' => $item['idr'], 'ref' => $references['ref'], 'product' => $references['product'],
-                        'size' => $item['size'], 'quantity' => $item['qty']
-                    ]);
-                }
-            }
-
-            $dbSizes = !empty($references['size']) ? json_decode($references['size'], true) : [];
-            $dbInventories = !empty($references['inventories']) ? json_decode($references['inventories'], true) : [];
-
-            foreach ($sizesQty as $sz => $qty) {
-                if (!in_array($sz, $dbSizes)) $dbSizes[] = $sz;
-                $dbInventories[$sz] = ($dbInventories[$sz] ?? 0) + $qty;
-            }
-
-            $data_inv = [
-                'id' => $processes['product_id'], 'stock' => $references['stock'] + $totalQty,
-                'size' => json_encode($dbSizes, JSON_UNESCAPED_UNICODE), 'inventories' => json_encode($dbInventories, JSON_UNESCAPED_UNICODE)
-            ];
-
-            ModelsGeneral::mdlUpdateRow('references', $data_inv);
-        }
 
         http_response_code($updateId ? 200 : 500);
         echo json_encode(
@@ -237,8 +203,9 @@ class AjaxGeneral{
 
 
 
+
     public function ajaxFieldUpdate() {
-        $allowedTables = ['references', 'template', 'company', 'tags', 'customers', 'reports', 'blog', 'blog_block', 'ecommerce', 'sliders', 'terminals','policies_conditions', 'emails_sending', 'shops'];
+        $allowedTables = ['references'];
         if (in_array($this->table, $allowedTables, true)) {
             if( $this->field == 'images_care') {
                 $info = ControllerGeneral::ctrRecord('single', $this->table, ['id' => 1]);
