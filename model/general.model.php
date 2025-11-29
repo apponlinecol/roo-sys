@@ -120,6 +120,33 @@ class ModelsGeneral {
         finally { $stmt = null; }
     }
 
+    static public function mdlDeleteRow(string $table, array $conditions): bool {
+        $conn = self::getConnection();
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) { throw new InvalidArgumentException("Nombre de tabla inválido."); }
+
+        try {
+            if (empty($conditions)) { throw new InvalidArgumentException("No se especificaron condiciones para eliminar."); }
+
+            $whereParts = [];
+            foreach ($conditions as $field => $value) { $whereParts[] = "`$field` = :$field"; }
+            $whereClause = implode(' AND ', $whereParts);
+
+            $sql = "DELETE FROM `$table` WHERE $whereClause";
+            $stmt = $conn->prepare($sql);
+
+            foreach ($conditions as $key => $value) {
+                $paramType = PDO::PARAM_STR;
+                if (is_int($value) || (is_numeric($value) && !in_array($key, self::NUMERIC_STR_FIELDS))) {
+                    $paramType = PDO::PARAM_INT;
+                }
+                $stmt->bindValue(":$key", $value, $paramType);
+            }
+
+            return $stmt->execute();
+        }
+        catch (PDOException $e) { error_log( sprintf("[%s] mdlDeleteRow: %s (%s:%d)%s", date('Y-m-d H:i:s'), $e->getMessage(), $e->getFile(), $e->getLine(), PHP_EOL ), 3, __DIR__ . '/../error.log' ); return false; }
+        finally { $stmt = null; }
+    }
 
     static public function mdlDataTableDynamic(string $query, array $params = []): array|false {
         $conn = self::getConnection();
@@ -181,6 +208,7 @@ class ModelsGeneral {
         finally { $stmt = null; }
     }
 
+    
     static public function mdlDeleteConditions( string $table, array $conditions ): bool {
         $conn = self::getConnection();
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) { throw new InvalidArgumentException("Nombre de tabla inválido."); }

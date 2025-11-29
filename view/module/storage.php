@@ -54,7 +54,7 @@ $sizeMap = []; foreach ($size as $s) { $sizeMap[$s['code']] = $s['name']; }
                     <input id="valTransfer" value="0" type="hidden" />
                     <div class="table-responsive hide pt-3" id="blqTblTransfer" >
                         <table class="table table-sm text-sm w-100" id="tblTransfer">
-                            <thead> <th>Ref</th> <th>Producto</th> <th>Talla</th> <th>Cant</th> <th></th> </thead>
+                            <thead> <th>Ref</th> <th>Producto</th> <th>Talla</th> <th>Color</th> <th>Cant</th> <th></th> </thead>
                         </table>
                         <div class="p-2">
                         <?= renderTextareaField(['name'=>'observation', 'place'=>'Observaciones', 'icon'=>'fat far fa-comment-dots' , 'rows'=>'2'])?>
@@ -81,11 +81,11 @@ $sizeMap = []; foreach ($size as $s) { $sizeMap[$s['code']] = $s['name']; }
                                 <div class="table-responsive">
                                     <table class="table text-sm table-sm">
                                         <thead>
-                                            <th>ref</th> <th>Producto</th> <th>Talla</th> <th>Cant</th>
+                                            <th>ref</th> <th>Producto</th> <th>Talla</th> <th>Color</th> <th>Cant</th>
                                         </thead>
                                         <tbody>
                                             <?php foreach($products as $item):?>
-                                                <tr> <td><?=$item['ref']?></td> <td><?=$item['pro']?></td> <td><?=$item['siz']?></td> <td><?=$item['qty']?></td> </tr> 
+                                                <tr> <td><?=$item['ref']?></td> <td><?=$item['pro']?></td> <td><?=$item['siz']?></td>  <td><?=$item['col']?></td>  <td><?=$item['qty']?></td> </tr> 
                                             <?php endforeach ?>
                                         </tbody>
                                     </table>
@@ -114,11 +114,11 @@ $sizeMap = []; foreach ($size as $s) { $sizeMap[$s['code']] = $s['name']; }
                                 <div class="table-responsive">
                                     <table class="table text-sm table-sm">
                                         <thead>
-                                            <th>ref</th> <th>Producto</th> <th>Talla</th> <th>Cant</th>
+                                            <th>ref</th> <th>Producto</th> <th>Talla</th> <th>Color</th> <th>Cant</th>
                                         </thead>
                                         <tbody>
                                             <?php foreach($products as $item):?>
-                                                <tr> <td><?=$item['ref']?></td> <td><?=$item['pro']?></td> <td><?=$item['siz']?></td> <td><?=$item['qty']?></td> </tr> 
+                                                <tr> <td><?=$item['ref']?></td> <td><?=$item['pro']?></td> <td><?=$item['siz']?></td>  <td><?=$item['col']?></td> <td><?=$item['qty']?></td> </tr> 
                                             <?php endforeach ?>
                                         </tbody>
                                     </table>
@@ -139,14 +139,8 @@ $sizeMap = []; foreach ($size as $s) { $sizeMap[$s['code']] = $s['name']; }
                 <h6 class="text-center color mb-2">Disponible</h6>
                 <div class="table-responsive">
                     <table class="table table-sm text-sm w-100" id="tblAvailable">
-                        <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Talla</th> <th>Stock</th> </thead>
-                        <tbody>
-                            <?php foreach($availableSafe as $ref):
-                                $btn = '<div class="btn-group btn-group-sm"> <button class="btn btn-outline-success btn-sm btnSelect" data-idr="'.$ref['id'].'" data-ref="'.$ref['ref'].'" data-pro="'.$ref['product'].'" data-siz="'.$ref['size'].'" data-sto="'.$ref['quantity'].'" > <i class="far fa-check-square"></i> </button> </div>';
-                                $sizeName = $sizeMap[$ref['size']] ?? $ref['size']; ?>
-                                <tr> <td><?=$btn?></td> <td><?=$ref['ref']?></td> <td><?=$ref['product']?></td> <td><?=$sizeName?></td> <td><?=$ref['quantity']?></td> </tr>
-                            <?php endforeach?>
-                        </tbody>
+                        <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Talla</th> <th>Color</th> <th>Stock</th> </thead>
+                        <tbody> </tbody>
                     </table>
                 </div>
             </div>
@@ -156,7 +150,7 @@ $sizeMap = []; foreach ($size as $s) { $sizeMap[$s['code']] = $s['name']; }
 
     <form id="formTransfers" method="post">
         <?php (new ControllerAction) -> transfers(); ?>
-        <input name="sending_terminal" type="hidden" value="<?=$terminal['id'] ?? '0'?>" /> <input name="sending_terminal_name" type="hidden" value="<?=$terminal['terminal_name'] ?? 'Bodega'?>" />
+        <input name="sending_terminal" type="hidden" value="<?=$terminal['id']?>" /> <input name="sending_terminal_name" type="hidden" value="<?=$terminal['terminal_name'] ?? 'Bodega'?>" />
         <input name="products" type="hidden" /> <input name="observation" type="hidden" /> <input name="id" value="0" type="hidden">
         <input name="receiving_terminal" type="hidden" /> <input name="receiving_terminal_name" type="hidden" />
     </form>

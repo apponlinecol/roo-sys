@@ -142,27 +142,43 @@ class AjaxGeneral{
         }
 
         if ($table === 'references' && isset($data['field'], $data['idr']) && $data['field'] === 'available') {
-                
             $newAvailability = json_decode($data['value'], true);
             $referenceId = $data['idr'];
             $isDeleteAction = isset($data['actionType']) && $data['actionType'] === 'delete';
 
             $currentRecord = ControllerGeneral::ctrRecord('single', $table, ['id' => $referenceId]);
-            
             $existingAvailabilities = json_decode($currentRecord['available'] ?? '[]', true);
-            
+
             $tempAvailabilities = [];
-            foreach ($existingAvailabilities as $item) { $key = $item['size'] . '-' . $item['color']; $tempAvailabilities[$key] = $item; }
+            foreach ($existingAvailabilities as $item) {
+                $key = $item['size'] . '-' . $item['color'];
+                $tempAvailabilities[$key] = $item;
+            }
             $newKey = $newAvailability['size'] . '-' . $newAvailability['color'];
 
-            if ($isDeleteAction) { if (isset($tempAvailabilities[$newKey])) { unset($tempAvailabilities[$newKey]); } }
-            else { $tempAvailabilities[$newKey] = $newAvailability; }
-            
-            $finalAvailabilities = array_values($tempAvailabilities);
+            if ($isDeleteAction) {
+                if (isset($tempAvailabilities[$newKey])) {
+                    unset($tempAvailabilities[$newKey]);
+                    ControllerGeneral::ctrDeleteRow('storages', [ 'idr'=>$referenceId, 'size'=>$newAvailability['size'], 'color'=>$newAvailability['color'] ]);
+                }
+            }
+            else {
+                $tempAvailabilities[$newKey] = $newAvailability;
+                $storageData = [
+                    'terminal_name' => 'bodega', 'terminal_id' => 0,
+                    'idr' => $referenceId, 'ref' => $currentRecord['ref'] ?? null, 'product' => $currentRecord['product'] ?? null,
+                    'size' => $newAvailability['size'], 'color' => $newAvailability['color'],
+                    'quantity' => (int)$newAvailability['qty']
+                ];
 
-            $totalStock = 0;
-            $finalSizes = [];
-            $finalColors = [];
+                $existingStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0 , 'idr'=>$referenceId, 'size'=>$newAvailability['size'], 'color'=>$newAvailability['color'] ]);
+
+                if ($existingStorage) { $storageData['id'] = $existingStorage['id']; ControllerGeneral::ctrUpdateRow('storages', $storageData); }
+                else { ControllerGeneral::ctrInsertRow('storages', $storageData); }
+            }
+
+            $finalAvailabilities = array_values($tempAvailabilities);
+            $totalStock = 0;    $finalSizes = [];   $finalColors = [];
 
             foreach ($finalAvailabilities as $item) {
                 $totalStock += (int)$item['qty'];
@@ -172,12 +188,12 @@ class AjaxGeneral{
             sort($finalSizes);
             sort($finalColors);
 
-            $data['id']        = $referenceId; 
+            $data['id']        = $referenceId;
             $data['available'] = json_encode($finalAvailabilities);
-            $data['stock']     = $totalStock; 
-            $data['size']      = json_encode($finalSizes); 
+            $data['stock']     = $totalStock;
+            $data['size']      = json_encode($finalSizes);
             $data['color']     = json_encode($finalColors);
-            
+
             unset($data['idr'], $data['field'], $data['value'], $data['actionType']);
         }        
 
@@ -317,16 +333,18 @@ class AjaxGeneral{
         $reply = null;
 
         foreach ($products as $pro) {
-            $exi = ControllerGeneral::ctrRecord( 'single', 'storages', ['terminal_id' => $transfer['receiving_terminal'], 'idr' => $pro['idr'], 'size' => $pro['siz']] );
+            $exi = ControllerGeneral::ctrRecord( 'single', 'storages', ['terminal_id' => $transfer['receiving_terminal'], 'idr' => $pro['idr'], 'size' => $pro['siz'], 'color' => $pro['col']] );
 
-            if ($exi) { $reply = ControllerGeneral::ctrUpdateRow('storages', [ 'id' => $exi['id'], 'quantity' => $exi['quantity'] + $pro['qty'], ]); }
+            if ($exi) { $reply = ControllerGeneral::ctrUpdateRow('storages', [ 'id' => $exi['id'], 'quantity' => $exi['quantity'] + $pro['qty'] ]); }
             else {
                 $reply = ControllerGeneral::ctrInsertRow('storages', [
                     'terminal_id' => $transfer['receiving_terminal'], 'terminal_name' => $transfer['receiving_terminal_name'],
-                    'idr' => $pro['idr'], 'ref' => $pro['ref'], 'product' => $pro['pro'],
-                    'size' => $pro['siz'], 'quantity' => $pro['qty']
+                    'idr' => $pro['idr'], 'ref' => $pro['ref'], 'product' => $pro['pro'], 'size' => $pro['siz'], 'color' => $pro['col'], 'quantity' => $pro['qty']
                 ]);
             }
+
+            $delivery = ControllerGeneral::ctrRecord( 'single', 'storages', ['terminal_id' => $transfer['sending_terminal'], 'idr' => $pro['idr'], 'size' => $pro['siz'], 'color' => $pro['col']] );
+            ControllerGeneral::ctrUpdateRow('storages', [ 'id' => $delivery['id'], 'quantity' => $delivery['quantity'] - $pro['qty'] ]);
         }
 
         $return = (is_numeric($reply))

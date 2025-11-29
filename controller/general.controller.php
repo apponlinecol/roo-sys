@@ -14,6 +14,11 @@ class ControllerGeneral{
         return $response;
     }
 
+    static public function ctrDeleteRow(string $table, array $conditions) {
+        $response = ModelsGeneral::mdlDeleteRow($table, $conditions);
+        return $response;
+    }
+
     static public function ctrDataTableDynamic(string $report, array $params = []) {
         $query = ControllerGeneral::ctrRecord('single', 'reports', ['name' => $report]);
         if (!$query || !isset($query['data'])) return false;
