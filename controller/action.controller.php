@@ -5,10 +5,11 @@ class ControllerAction {
 
     static public function sell(): void {
         if (isset($_POST['sell'])){
-
             if( $_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
 
-            $sales = ControllerGeneral::ctrRecord( 'single', 'sales', ['status' => ['op' => '!=', 'val' => 0]], ['order' => 'ORDER BY id DESC', 'limit' => 'LIMIT 1'] );
+            $type = $_POST['type'] ;
+
+            $sales = ControllerGeneral::ctrRecord( 'single', 'sales', ['status'=>['op'=>'!=', 'val'=>0], 'type'=>$type ], ['order'=>'ORDER BY id DESC', 'limit'=>'LIMIT 1'] );
 
             $num = $sales ? $sales['sale'] + 1 : 1;
             $data = ['sale' => $num];
@@ -21,7 +22,7 @@ class ControllerAction {
             $reply = ($_POST['id'] == 0)
                 ? ModelsGeneral::mdlInsertRow('sales', $data)
                 : ModelsGeneral::mdlUpdateRow('sales', $data);
-
+            
             if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar la venta. Inténtelo nuevamente.', 'error'); return; }
 
             localStorageClear();

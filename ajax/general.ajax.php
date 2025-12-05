@@ -29,6 +29,7 @@ class AjaxGeneral{
                     foreach ($sto as $row) {
                         $ref = ControllerGeneral::ctrRecord('single', 'references', ['id' => $row['idr']]);
                         $row['price'] = $ref['price1'] ?? 0;
+                        $row['tax'] = $ref['tax'] ?? 0;
                         $data[] = $row;
                     }
 
