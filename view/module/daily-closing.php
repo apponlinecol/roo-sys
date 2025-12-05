@@ -17,7 +17,7 @@
     $terminalMap = array_column($terminals, 'sale_code', 'id');
 
     $users = ControllerGeneral::ctrRecord('all', 'users', ['status' => 1]);
-
+    
     $isSupervisor = in_array($user['role'], [1, 2]) && $sel == 0;
     $options = [ 'customWhere' => 'WHERE DATE(created) = :fecha', 'params' => [':fecha' => $date] ];
     $commonFilter = ['terminal_id' => ['op' => '!=', 'val' => 1]];
@@ -26,8 +26,13 @@
 
     $sales   = ControllerGeneral::ctrRecord('all', 'sales', $filter, $options);
     $changes = ControllerGeneral::ctrRecord('all', 'changes_returns', $filter, $options);
+
+    $sumPayment = [];
 ?>
 
+<style>
+    li { list-style-type: none; }
+</style>
 
 <div class="page">
     <div class="alert bg-color text-white p-1 mb-1 shadow-sm "><b class="text-capitalize"><?=$subV['name']?></b></div>
@@ -78,14 +83,13 @@
                             <div class="table-responsive">
                                 <table class="table table-sm text-sm" id="tblSales">
                                     <thead class="text-center">
-                                        <th>Venta</th> <th>Cliente</th> <th>Subtotal</th> <th>Dto</th> <th>Total</th> <th>Efectivo</th> <th>Tarjeta</th> <th>Transferencia</th> <th>Acciones</th> <th><small>Creación</small></th>
+                                        <th>Venta</th> <th>Cliente</th> <th>Subtotal</th> <th>Dto</th> <th>Total</th> <th>Pagos</th> <th>Acciones</th> <th><small>Creación</small></th>
                                     </thead>
                                     <tbody>
-                                        <?php 
-                                        $cashS = $cardS = $otherS = 0; $tbl = 'sales';
+                                    <?php 
+                                        $totSal = 0; $tbl = 'sales';
                                         foreach ($sales as $row):
 
-                                            $cashS += $row['cash']; $cardS += $row['card']; $otherS += $row['other'];
                                             $ids = isset($terminalMap[$row['terminal_id']]) ? $terminalMap[$row['terminal_id']] . $row['sale'] : $row['sale'];
                                             
                                             $btnPrint = '<button class="btn btn-outline-primary btn-xs btnPrint" idr="'.$row['id'].'" tbl="'.$tbl.'" data-bs-toggle="tooltip" title="Documento"><i class="fas fa-print"></i></button>';
@@ -98,17 +102,36 @@
                                                 : ( ($user['role'] == 2 || $user['role'] == 3) 
                                                     ? $btnPrint . $btnDetailed . $btnRemove
                                                     : $btnPrint . $btnDetailed  );
-                                        ?>
+                                            $totSal += $row['total'] ;
+                                    ?>
                                         <tr>
                                             <td> <?= $ids ?> </td>
                                             <td><?= htmlspecialchars($row['client_name']) ?></td>
                                             <td><?= number_format($row['sub_total']) ?></td>
                                             <td><?= number_format($row['discount']) ?></td>
                                             <td><?= number_format($row['total']) ?></td>
-                                            <td><?= number_format($row['cash']) ?></td>
-                                            <td><?= number_format($row['card']) ?></td>
-                                            <td><?= number_format($row['other']) ?></td>
-                                            <td><div class="btn-group btn-group-sm"><?= $btns ?></div></td>
+                                            <td>
+                                                <div class="row pb-3">
+                                                    <div class="col-8 text-end text-sm">
+                                                        <?php $payment = json_decode( $row['payment'], true ); foreach($payment as $pay) :
+                                                            $form  = $pay['form'];
+                                                            $value = (int) str_replace(['.', ','], '', $pay['value']);
+
+                                                            if (!isset($sumPayment[$form])) { $sumPayment[$form] = 0; }
+
+                                                            $sumPayment[$form] += $value;
+                                                            ?>
+                                                        <li><?=$pay['form']?>:</li>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                    <div class="col-4 text-end text-sm">
+                                                        <?php foreach($payment as $pay) :?>
+                                                        <li><?=$pay['value']?></li>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td><div class="btn-group btn-group-sm"><?=$btns?></div></td>
                                             <td><small><?= date("H:i:s", strtotime($row['created'])) ?></small></td>
                                         </tr>
                                         <?php endforeach; ?>
@@ -182,7 +205,7 @@
                         </div>
                         <div class="col text-end">
                             <ul class="list-unstyled mb-0">
-                                <li><?= number_format($cashS + $cardS + $otherS) ?></li>
+                                <li><?= number_format($totSal) ?></li>
                                 <li><?= number_format($cashC + $cardC + $otherC) ?></li>
                             </ul>
                         </div>
@@ -190,16 +213,17 @@
 
                     <hr class="my-2">
 
+                    <h6><u>Total pagos</u></h6>
                     <div class="row">
                         <div class="col text-start">
-                            <ul class="list-unstyled mb-0"> <li>Efectivo:</li> <li>Tarjeta:</li> <li>Transferencia:</li> </ul>
+                            <?php foreach($sumPayment as $pay=>$val) :?>
+                            <li><?=$pay?></li>
+                            <?php endforeach ?>
                         </div>
                         <div class="col text-end">
-                            <ul class="list-unstyled mb-0"> 
-                                <li><?= number_format($cashS + $cashC) ?></li>
-                                <li><?= number_format($cardS + $cardC) ?></li>
-                                <li><?= number_format($otherS + $otherC) ?></li>
-                            </ul>
+                            <?php foreach($sumPayment as $pay=>$val) :?>
+                            <li><?=number_format($val)?></li>
+                            <?php endforeach ?>
                         </div>
                     </div>
                 </div>
