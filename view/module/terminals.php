@@ -29,11 +29,15 @@
                                         <li class="small"><span class="fa-li"><i class="fas fa-laptop"></i></span> terminal: <b><?=$row['board']?></b></li>
                                         <li class="small"><span class="fa-li"><i class="fas fa-house-user"></i></span> responsable: <b><?=$row['responsible_name']?></b></li>
                                         <li class="small"><span class="fa-li"><i class="fas fa-location-arrow"></i></span> tipo: <b><?=$typeName?></b></li>
-                                        <li class="small"><span class="fa-li"><i class="fab fa-autoprefixer"></i></span> código venta: <b><?=$row['sale_code']?></b></li>
+                                        <li class="small"><span class="fa-li"><i class="fab fa-autoprefixer"></i></span> prefijo: <b><?=$row['sale_code']?></b></li>
+                                        <li class="small"><span class="fa-li"><i class="fas fa-signature"></i></span> Resolución: <b><?=$row['resolution']?></b></li>
+                                        <li class="small"><span class="fa-li"><i class="fas fa-calendar-times"></i></span> Vencimiento: <b><?=$row['d_end']?></b></li>
+                                        <li class="small"><span class="fa-li"><i class="fas fa-hashtag"></i></span> # inicia: <b><?=$row['n_initial']?></b></li>
+                                        <li class="small"><span class="fa-li"><i class="fab fa-slack-hash"></i></span> # finaliza: <b><?=$row['n_end']?></b></li>
                                     </ul>
                                     <div class="d-flex justify-content-between p-3"> 
                                         <div><button class="btn btn-outline-secondary btn-sm btnToken" data-idr="<?=$row['id']?>" >token de acceso</button></div>
-                                        <div><button class="btn btn-outline-warning btn-sm btnEdit" data-idr="<?=$row['id']?>" data-ter="<?=$row['terminal_name']?>" data-boa="<?=$row['board']?>" data-res="<?=$row['responsible_name']?>" data-typ="<?=$row['type']?>" data-cod="<?=$row['sale_code']?>" >Actualizar</button></div>
+                                        <div><button class="btn btn-outline-warning btn-sm btnEdit" data-idr="<?=$row['id']?>" data-ter="<?=$row['terminal_name']?>" data-boa="<?=$row['board']?>" data-res="<?=$row['responsible_name']?>" data-typ="<?=$row['type']?>" data-cod="<?=$row['sale_code']?>" data-ret="<?=$row['resolution']?>" data-den="<?=$row['d_end']?>" data-nin="<?=$row['n_initial']?>" data-nen="<?=$row['n_end']?>" >Actualizar</button></div>
                                     </div>
                                 </div>
                             </div>
@@ -62,7 +66,11 @@
                         <?= renderInputField( ['name'=>'board', 'icon'=>'fat far fa-credit-card', 'reqClass'=>'required', 'place'=>'Placa terminal' ])?>
                         <?= renderInputField( ['name'=>'responsible_name', 'icon'=>'fat fas fa-user-tie', 'reqClass'=>'required', 'place'=>'Nombre del responsable' ])?>
                         <?= renderSelectField( ['name'=>'type', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'terminal', 'valueField'=>'code', 'textField'=>'name', 'icon'=>'thin fas fa-list', 'reqClass'=>'required', 'tooltip'=>'Tipo de terminal' ])?>
-                        <?= renderInputField( ['name'=>'sale_code', 'icon'=>'thin fas fa-qrcode', 'reqClass'=>'required', 'place'=>'Código de venta' ])?>
+                        <?= renderInputField( ['name'=>'sale_code', 'icon'=>'thin fas fa-qrcode', 'reqClass'=>'required', 'place'=>'Prefijo' ])?>
+                        <?= renderInputField( ['name'=>'resolution', 'icon'=>'thin fas fa-signature', 'reqClass'=>'required', 'place'=>'Resolución' ])?>
+                        <?= renderInputField( ['name'=>'d_end', 'icon'=>'thin fas fa-calendar-times', 'reqClass'=>'required', 'place'=>'Vencimiento' ])?>
+                        <?= renderInputField( ['name'=>'n_initial', 'icon'=>'thin fas fa-hashtag', 'reqClass'=>'required', 'place'=>'Numeración inicial' ])?>
+                        <?= renderInputField( ['name'=>'n_end', 'icon'=>'thin fab fa-slack-hash', 'reqClass'=>'required', 'place'=>'Numeración final' ])?>
                         
                         <button class="btn btn-corporate btn-sm float-end mt-4 mb-3" id="btnSaveTerminal" type="button">Guardar</button>
                     </div>
