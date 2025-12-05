@@ -87,6 +87,18 @@
                                     <textarea class="form-control textUpdate" field="print_footer" rows="5" name="" id=""><?=$template['print_footer']?></textarea>
                                 </div>
                             </div>
+                            <div class="col-md-6 text-center p-2">
+                                <div class="card p-2">
+                                    <span>Encabezado FE</span>
+                                    <textarea class="form-control textUpdate" field="print_header_fe" rows="5" name="" id=""><?=$template['print_header_fe']?></textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6 text-center p-2">
+                                <div class="card p-2">
+                                    <span>Pie de página FE</span>
+                                    <textarea class="form-control textUpdate" field="print_footer_fe" rows="5" name="" id=""><?=$template['print_footer_fe']?></textarea>
+                                </div>
+                            </div>
                         </div>
                         
                     </div>

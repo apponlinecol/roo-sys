@@ -222,7 +222,7 @@ class AjaxGeneral{
 
 
     public function ajaxFieldUpdate() {
-        $allowedTables = ['references'];
+        $allowedTables = ['references','template'];
         if (in_array($this->table, $allowedTables, true)) {
             if( $this->field == 'images_care') {
                 $info = ControllerGeneral::ctrRecord('single', $this->table, ['id' => 1]);
