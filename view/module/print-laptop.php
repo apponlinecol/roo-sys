@@ -25,7 +25,6 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
     body { font-family: 'Roboto', sans-serif; }
-    li { list-style-type: none; }
     #print{ background-color: #ffffff; width: 340px; padding: 5px; font-weight: bold; font-size: 14px; }
     pre { font-family: 'Roboto', sans-serif; font-size: 14px; text-align: center; }
     .print-logo{ max-width: 50%; height: auto;}

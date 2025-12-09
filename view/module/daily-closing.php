@@ -30,9 +30,6 @@
     $sumPayment = [];
 ?>
 
-<style>
-    li { list-style-type: none; }
-</style>
 
 <div class="page">
     <div class="alert bg-color text-white p-1 mb-1 shadow-sm "><b class="text-capitalize"><?=$subV['name']?></b></div>

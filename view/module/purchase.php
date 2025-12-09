@@ -1,7 +1,18 @@
 <?php
 $products = ControllerGeneral::ctrRecord('all','references', ['status'=>1]);
-$measure = ControllerGeneral::ctrRecord('all','measure', ['status'=>1]);
-$size = ControllerGeneral::ctrRecord('all','tags', ['status'=>1, 'type'=>'size']);
+$tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
+
+$sizes  = array_values(
+    array_filter($tags, function($row) {
+        return isset($row['type']) && $row['type'] === 'size';
+    })
+);
+
+$colors = array_values(
+    array_filter($tags, function($row) {
+        return isset($row['type']) && $row['type'] === 'color';
+    })
+);
 ?>
 
 <style>
@@ -66,16 +77,16 @@ $size = ControllerGeneral::ctrRecord('all','tags', ['status'=>1, 'type'=>'size']
 
                 <div class="row">
                     <div class="col-md-12"> <button class="btn btn-corporate btn-sm mb-3 float-end" id="btnSearch">Cambiar de proveedor</button> </div>
-                    <div class="col-md-5 p-1">
+                    <div class="col-md-6 p-1">
                         <div class="card bl-green p-2 mb-2 field" >
                             <i class="fat fas fa-edit text-warning text-xl hand" data-bs-toggle="tooltip" data-bs-placement="left" title="Actualizar cliente" id="editSupplier" ></i>
                             <p id="badgeSupplier"></p>
                         </div>
                         <div class="card bl-green p-2 " >
                             <table class="table text-sm table-sm w-100" id="tblPurchase">
-                                <thead> <th>Item</th> <th>Valor</th> <th>Cant</th> <th>Medida</th> <th>Total</th> <th></th> </thead>
+                                <thead> <th>producto</th> <th>medida</th> <th>color</th> <th>cant</th> <th>costo</th> <th>total</th> <th></th> </thead>
                                 <tfoot class="">
-                                <tr class="border-hide"><th class="text-end" colspan="4">Total:</th><th class="text-end subTot">0</th><th></th></tr>
+                                <tr class="border-hide"><th class="text-end" colspan="5">Total:</th><th class="text-end subTot">0</th><th></th></tr>
                                 </tfoot>
                             </table>
 
@@ -120,32 +131,15 @@ $size = ControllerGeneral::ctrRecord('all','tags', ['status'=>1, 'type'=>'size']
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-7 d-none d-sm-block p-1">
-
-                        <ul class="nav nav-pills nav-justified">
-                            <li class="nav-item"> <a class="nav-link active " data-bs-toggle="pill" href="#selRawMaterial">Materia prima</a> </li>
-                            <li class="nav-item"> <a class="nav-link " data-bs-toggle="pill" href="#selProducts">Productos</a> </li>
-                        </ul>
-                        <div class="tab-content">
-                            <div class="tab-pane border container pt-4 active" id="selRawMaterial">
-                                <div class="d-flex">
-                                    <button class="btn btn-corporate btn-sm" data-bs-toggle="modal" data-bs-target="#modalRawMaterial">Nueva materia prima <i class="fas fa-plus-square"></i> </button>
-                                </div>
-                                <div class="table-responsive mb-3">
-                                    <table class="table table-sm text-sm" id="tblRawMaterial">
-                                        <thead> <th></th> <th>Ref</th> <th>Materia prima</th> <th>Costo</th> </thead>
-                                    </table>
-                                </div>
-                            </div>
-                            <div class="tab-pane border container fade pt-4 pb-2" id="selProducts">
-                                 <div class="table-responsive mb-3">
-                                    <table class="table table-sm text-sm w-100" id="tblProducts">
-                                        <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Costo</th> </thead>
-                                    </table>
-                                </div>
+                    <div class="col-md-6 d-none d-sm-block p-1">
+                        <div class="card p-2">
+                            <h6 class="text-center text-corporate mb-2">Referencias asociadas al proveedor</h6>
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm text-sm w-100" id="tblProducts">
+                                    <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Costo</th> </thead>
+                                </table>
                             </div>
                         </div>
-
                     </div>
                 </div>
 
@@ -173,31 +167,4 @@ $size = ControllerGeneral::ctrRecord('all','tags', ['status'=>1, 'type'=>'size']
 
 
 
-<div class="modal fade" id="modalRawMaterial" data-bs-keyboard="false" data-bs-backdrop="static" >
-    <div class="modal-dialog modal-sm">
-        <div class="modal-content">
-            <div class="modal-header"> <h6 class="modal-title">Nueva materia prima</h6> <button type="button" class="btn-close btn-sm text-sm" data-bs-dismiss="modal"></button> </div>
-            <div class="modal-body">
-                <form id="formRawMateria" method="post" >
-                    <input name="id" value="0" type="hidden"/>
-                    <?php (new ControllerAction())->raw_materials(); ?>
-                    <?=renderInputField (['name'=>'ref','place'=>'Referencia proveedor','icon'=>'thin fas fa-file-signature','reqClass'=>'rm'])?>
-                    <?=renderInputField (['name'=>'raw_material','place'=>'Materia prima','icon'=>'fat fas fa-box-tissue','reqClass'=>'rm'])?>
-                    <?=renderSelectField(['name'=>'measure', 'data'=>$measure, 'valueField'=>'id', 'tooltip'=>'Medidas', 'textField'=>'measure','icon'=>'fat fas fa-ruler-combined','reqClass'=>'rm'])?>
-                    <?=renderInputField (['name'=>'cost','place'=>'Costo', 'class'=>'formatNumDec', 'icon'=>'fat fas fa-coins','reqClass'=>'rm'])?>
-                    <input name="measure_name" type="hidden" />
-                    <input name="supplier_id" type="hidden" />
-                    <input name="supplier_name" type="hidden" />
-                    <div class="d-flex">
-                        <button class="btn btn-corporate btn-sm ms-auto mt-2" type="button" id="btnRawMaterial">Guardar</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-
-
-
-<script> const measure=<?= json_encode($measure, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>, size=<?= json_encode($size, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>; </script>
+<script> const sizes=<?= json_encode($sizes, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>, colors=<?= json_encode($colors, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>; </script>

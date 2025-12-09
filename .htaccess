@@ -9,7 +9,7 @@ RewriteEngine On
 RewriteRule ^([-a-zA-Z0-9ñÑ_/]+)$ index.php?route=$1
 
 RewriteEngine On
-RewriteCond %{HTTP_HOST} ^system.roo-col\.com$ [OR]
-RewriteCond %{HTTP_HOST} ^www\.system.roo-col\.com$
+RewriteCond %{HTTP_HOST} ^roo-sys.apponlinecol\.com$ [OR]
+RewriteCond %{HTTP_HOST} ^www\.roo-sys.apponlinecol\.com$
 RewriteCond %{HTTPS} !on
-RewriteRule ^(.*)$ https://system.roo-col.com/$1 [R=301,L,NE]
+RewriteRule ^(.*)$ https://roo-sys.apponlinecol.com/$1 [R=301,L,NE]

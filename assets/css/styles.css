@@ -2,6 +2,8 @@ body {
     background-color: #F7F7F7;
 }
 
+li { list-style-type: none; }
+
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
     -webkit-appearance: none;

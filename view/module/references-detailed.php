@@ -68,7 +68,7 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
         <div class="page">
             <div class="alert bg-color text-white p-1 mb-1 shadow-sm d-flex ">
                 <b class="text-capitalize">Detalle producto</b>
-                <span class="ms-auto"><a href="<?= $url ?>ecommerce/references" class="btn btn-outline-light btn-sm">Referencias</a></span>
+                <span class="ms-auto"><a href="<?= $url ?>inventories/references" class="btn btn-outline-light btn-sm">Referencias</a></span>
             </div>
 
             <div class="card">

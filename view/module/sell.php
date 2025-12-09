@@ -134,14 +134,14 @@ $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
                         </div>
                     </div>
                     <div class="col-md-7 d-none d-sm-block p-1" id="blqAvailableProducts">
-                        <div class="card p-2">
-                            <h6 class="text-center text-corporate mb-2">Disponible</h6>
-                            <div class="table-responsive mb-3">
-                                <table class="table table-sm text-sm w-100" id="tblProducts">
-                                    <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Precio</th> <th>Talla</th> <th>Color</th> <th>Disponible</th> </thead>
-                                </table>
+                            <div class="card p-2">
+                                <h6 class="text-center text-corporate mb-2">Disponible</h6>
+                                <div class="table-responsive mb-3">
+                                    <table class="table table-sm text-sm w-100" id="tblProducts">
+                                        <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Precio</th> <th>Talla</th> <th>Color</th> <th>Disponible</th> </thead>
+                                    </table>
+                                </div>
                             </div>
-                        </div>
                     </div>
                 </div>
 
@@ -151,7 +151,7 @@ $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
                     <input name="client_id" type="hidden" /> <input name="client_name" type="hidden" /> <input name="document" type="hidden" />  
                     <input name="products" type="hidden" />
                     <input name="sub_total" type="hidden" /> <input name="discount" type="hidden" /> <input name="total" type="hidden" /> <input name="pay" type="hidden" value="0" />
-                    <input name="payment" type="hidden" /> <input name="type" type="hidden" value="1" /> 
+                    <input name="payment" type="hidden" /> <input name="type" type="hidden" value="2" /> 
                     <input name="observation" type="hidden" /> <input name="status" value=1 type="hidden" />
                     <input name="vendor_id" type="hidden" value="<?=$user['id']?>" /> <input name="vendor_name" type="hidden" value="<?=$user['name']?>" />
                     <input name="terminal_id" type="hidden" value="<?=$terminals['id']?>" /> <input name="terminal_name" type="hidden" value="<?=$terminals['terminal_name']?>" />

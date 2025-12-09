@@ -119,51 +119,42 @@ class ControllerAction {
             if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar la compra. Inténtelo nuevamente.', 'error'); return; }
 
             $products = json_decode($data['products'], true);
-            $standarMap = array_column( ControllerGeneral::ctrRecord('all', 'measure'), 'standar', 'id' );
 
             foreach ($products as $row) {
-                $id  = $row['idr'] ?? 0;
+                $idr  = $row['idr'] ?? 0;
                 $qty = $row['qty'] ?? 0;
+                $size = $row['size'] ;
+                $color = $row['color'] ;
 
-                if (($row['typ'] ?? '') === 'pro') {
+                $existStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0, 'idr'=>$idr, 'size'=>$size, 'color'=>$color ]); echo json_encode($existStorage) ;
 
-                    $size = $row['um'] ?? null;
-                    if (!$id || !$size || $qty <= 0) continue;
+                if ($existStorage) { ControllerGeneral::ctrUpdateRow('storages', [ 'id'=>$existStorage['id'], 'quantity'=>($existStorage['quantity'] ?? 0) + $qty ]); }
+                else { ControllerGeneral::ctrInsertRow('storages', [ 'terminal_id'=>0, 'terminal_name'=>'bodega', 'idr'=>$idr, 'ref'=>$row['ref'], 'product'=>$row['ele'], 'size'=>$size, 'color'=>$color, 'quantity'=>$qty ]); }
+                    
+                $references = ControllerGeneral::ctrRecord('single', 'references', ['id' => $idr]);
 
-                    $existStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0, 'idr'=>$id, 'size'=>$size ]);
+                $dbSizes = !empty($references['size']) ? json_decode($references['size'], true) : [];
+                $dbColor = !empty($references['color']) ? json_decode($references['color'], true) : [];
+                $dbAvail = !empty($references['available']) ? json_decode($references['available'], true) : [];
 
-                    if ($existStorage) { ControllerGeneral::ctrUpdateRow('storages', [ 'id'=>$existStorage['id'], 'quantity'=>($existStorage['qty'] ?? 0) + $qty ]); }
-                    else { ControllerGeneral::ctrInsertRow('storages', [ 'terminal_id'=>0, 'terminal_name'=>'bodega', 'idr'=>$id, 'ref'=>$row['ref'], 'product'=>$row['ele'], 'size'=>$size, 'quantity'=>$qty ]); }
-                        
-                    $references = ControllerGeneral::ctrRecord('single', 'references', ['id' => $id]);
-                    $dbSizes = !empty($references['size']) ? json_decode($references['size'], true) : [];
-                    $dbInven = !empty($references['inventories']) ? json_decode($references['inventories'], true) : [];
+                if (!in_array($size, $dbSizes)) { $dbSizes[] = $size; }
+                if (!in_array($color, $dbColor)) { $dbColor[] = $color; }
 
-                    $sizeName = ControllerGeneral::ctrRecord('single', 'tags', [ 'type'=>'size', 'code'=>$size ]);
-
-                    if (!$sizeName) continue;
-
-                    $name = $sizeName['name'];
-
-                    if (!in_array($name, $dbSizes)) { $dbSizes[] = $name; }
-                    $dbInven[$name] = ($dbInven[$name] ?? 0) + $qty;
-
-                    ModelsGeneral::mdlUpdateRow('references', [ 'id'=>$id, 'stock'=>($references['stock'] ?? 0) + $qty, 'size'=>json_encode($dbSizes, JSON_UNESCAPED_UNICODE), 'inventories'=>json_encode($dbInven, JSON_UNESCAPED_UNICODE) ]);
-
-                }
-                else {
-                    $measureID = $row['um'] ?? '';
-                    $dataRM = [
-                        'id' => $id, 'raw_material_id' => $row['idr'], 'raw_material' => trim($row['ele'] ?? ''),
-                        'cost' => str_replace('.', '', $row['cos']) * $qty, 'quantity' => $qty * $standarMap[$measureID]
-                    ];
-
-                    $existing = ControllerGeneral::ctrRecord('single', 'raw_materials_inventories', ['id' => $id]);
-
-                    if (!empty($existing)) { $dataRM['quantity'] += $existing['quantity']; $dataRM['cost'] += $existing['cost']; ModelsGeneral::mdlUpdateRow('raw_materials_inventories', $dataRM); }
-                    else { ModelsGeneral::mdlInsertRow('raw_materials_inventories', $dataRM); }
+                $map = [];
+                foreach ($dbAvail as $item) {
+                    $key = $item['size'] . '|' . $item['color'];
+                    $item['qty'] = intval($item['qty']);
+                    $map[$key] = [ 'size' => $item['size'], 'color' => $item['color'], 'qty' => $item['qty'] ];
                 }
 
+                $key = $size . '|' . $color;
+
+                if (!isset($map[$key])) { $map[$key] = [ 'size' => $size, 'color' => $color, 'qty' => $qty ]; }
+                else { $map[$key]['qty'] += $qty; }
+
+                $dbAvail = array_values($map);
+
+                ModelsGeneral::mdlUpdateRow('references', [ 'id' => $idr, 'stock' => ($references['stock'] ?? 0) + $qty, 'size' => json_encode($dbSizes, JSON_UNESCAPED_UNICODE), 'color' => json_encode($dbColor, JSON_UNESCAPED_UNICODE), 'available' => json_encode($dbAvail, JSON_UNESCAPED_UNICODE) ]);
             }
 
             localStorageClear();
@@ -227,50 +218,6 @@ class ControllerAction {
         }
     }
 
-    static public function process(): void {
-        if (isset($_POST['product_id'])){
-
-            if( $_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
-
-            foreach ($_POST as $field => $value) {
-                if ( $value === '') continue;
-                $value = trim($value);
-                if ($field === 'qty_product') $value = str_replace('_', '', $value);
-                $data[$field] = $value;
-            }
-
-            $reply = ($_POST['id'] == 0)
-                ? ModelsGeneral::mdlInsertRow('processes', $data)
-                : ModelsGeneral::mdlUpdateRow('processes', $data);
-
-            if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar el proceso. Inténtelo nuevamente.', 'error'); return; }
-
-            $rawmaterial = json_decode($_POST['raw_materia_cutting'], true);
-
-            foreach ($rawmaterial['rawMaterials'] as $row) {
-
-                $id  = $row['idr'] ?? 0; $qty = $row['qty'] ?? 0;
-
-                $measure = ControllerGeneral::ctrRecord('single', 'measure', ['id'=>$row['um']] );
-                $rmInv = ControllerGeneral::ctrRecord('single', 'raw_materials_inventories', ['id'=>$id] );
-                $rm = ControllerGeneral::ctrRecord('single', 'raw_materials', ['id'=>$rmInv['raw_material_id']] );
-
-                $qtyT = $qty * $measure['standar'] ;
-                $cosT = $qtyT * $rm['standard_cost'] ;
-
-                $dataRM = [
-                    'id' => $id, 'cost' => $rmInv['cost'] - $cosT, 'quantity' => $rmInv['quantity'] - $qtyT
-                ];
-
-                ModelsGeneral::mdlUpdateRow('raw_materials_inventories', $dataRM);
-            }
-            
-            localStorageClear();
-            alert('Datos guardados con éxito', 'Los datos del proceso fueron guardados correctamente.', 'success');
-            
-        }
-    }
-
     static public function reference(): void {
         if (isset($_POST['product'])) {
 
@@ -279,7 +226,7 @@ class ControllerAction {
             if (!isset($_POST['id']) || !is_numeric($_POST['id'])) { alert('Error', 'ID de usuario inválido.', 'error'); return; }
 
             $data = [];
-            $numericFields = ['price1', 'price2', 'price3', 'discount_value', 'discount_percentage'];
+            $numericFields = ['price1', 'price2', 'price3', 'discount_value', 'discount_percentage', 'cost'];
 
             foreach ($_POST as $field => $value) {
                 if ($value === '' || $field === 'images') continue;
