@@ -1,6 +1,7 @@
 <?php
 $terminals = ControllerGeneral::ctrRecord('single','terminals',['id'=>$user['terminal']]);
 $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
+$users = ControllerGeneral::ctrRecord('all', 'users');
 ?>
 
 <style>
@@ -78,16 +79,18 @@ $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
                             <p class="list-unstyled" id="badgeClient"></p>
                         </div>
                         <div class="card bl-green p-2 " id="blqSelectProducts">
-                            <table class="table text-sm table-sm w-100" id="tblSell">   
-                                <thead> <th>Producto</th> <th>Cant</th> <th>Total</th> <th></th> </thead>
-                                <tfoot class="">
-                                <tr class="border-hide"><th class="text-end" colspan="2">Total:</th><th class="text-end subTot">0</th><th></th></tr>
-                                </tfoot>
-                            </table>
-
-                            <div class="d-md-none d-block">
-                                <select class="form-select" id="selProducts"></select>
+                            <h6 class="text-center text-corporate mb-2">Vendedor</h6>
+                            <?=renderSelectField([ 'name'=>'vendor_id', 'data'=>$users, 'filterField'=>'role', 'filterValue'=>'4', 'valueField'=>'id', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rVen' ])?>
+                            <div class="card p-1 mt-3">
+                                <table class="table text-sm table-sm w-100" id="tblSell">   
+                                    <thead> <th>Producto</th> <th>Cant</th> <th>Total</th> <th></th> </thead>
+                                    <tfoot class="">
+                                    <tr class="border-hide"><th class="text-end" colspan="2">Total:</th><th class="text-end subTot">0</th><th></th></tr>
+                                    </tfoot>
+                                </table>
                             </div>
+
+                            <div class="d-md-none d-block"> <select class="form-select" id="selProducts"></select> </div>
 
                             <div class="input-group mb-2">
                                 <div class="form-floating mb-3 mt-3">
@@ -126,7 +129,7 @@ $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
                             
                         </div>
                         <div class="card bl-green p-2 mt-2" id="blqClosure">
-                            <h6 class="text-center text-corporate mb-2">Observaciones</h6>
+                            <h6 class="text-center text-corporate mt-2 mb-2">Observaciones</h6>
                             <textarea class="form-control" id="observation" rows="2"></textarea>
                             <div class="d-flex mt-3">
                                 <button class="btn btn-corporate btn-sm ms-auto" type="button" id="btnSell">Crear compra</button>
@@ -150,11 +153,13 @@ $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
                     <input name="sell" type="hidden"> <input name="id" value="0" type="hidden">
                     <input name="client_id" type="hidden" /> <input name="client_name" type="hidden" /> <input name="document" type="hidden" />  
                     <input name="products" type="hidden" />
-                    <input name="sub_total" type="hidden" /> <input name="discount" type="hidden" /> <input name="total" type="hidden" /> <input name="pay" type="hidden" value="0" />
-                    <input name="payment" type="hidden" /> <input name="type" type="hidden" value="2" /> 
+                    <input name="sub_total" type="hidden" /> <input name="discount" type="hidden" /> <input name="total" type="hidden" />  <input name="balance" type="hidden" value="0" />
+                    <input name="pay" type="hidden" value="0" /> <input name="payment" type="hidden" /> <input name="type" type="hidden" value="2" /> 
                     <input name="observation" type="hidden" /> <input name="status" value=1 type="hidden" />
-                    <input name="vendor_id" type="hidden" value="<?=$user['id']?>" /> <input name="vendor_name" type="hidden" value="<?=$user['name']?>" />
+                    <input name="vendor_id" type="hidden" /> <input name="vendor_name" type="hidden" />
+                    <input name="cashier_id" type="hidden" value="<?=$user['id']?>" /> <input name="cashier_name" type="hidden" value="<?=$user['name']?>" />
                     <input name="terminal_id" type="hidden" value="<?=$terminals['id']?>" /> <input name="terminal_name" type="hidden" value="<?=$terminals['terminal_name']?>" />
+                    <input name="type" type="hidden" value="1" /> <input name="pay_type" type="hidden" value="1" />
                 </form>
 
             </div>

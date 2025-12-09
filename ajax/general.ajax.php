@@ -25,7 +25,6 @@ class AjaxGeneral{
                 case 'storages':
                     $sto = ControllerGeneral::ctrRecord('all', $this->table, json_decode($this->params, true));
                     $data = [];
-
                     foreach ($sto as $row) {
                         $ref = ControllerGeneral::ctrRecord('single', 'references', ['id' => $row['idr']]);
                         $row['price'] = $ref['price1'] ?? 0;

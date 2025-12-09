@@ -4,18 +4,21 @@ use Endroid\QrCode\Writer\PngWriter;
 
 $idr=$routes[3];
 switch ( $routes[2] ){
-    case 1: $tbl='sales'; $name=''; $prefix='CV'; $num='sale';    break;
+    case 1: $tbl='sales'; $name=''; $prefix='CV'; $num='sale'; break;
     case 2: $tbl='changes_returns'; $name='Cambio y/o devolución'; $prefix='CD'; $num='id'; break;
+    case 3: $tbl='payments'; $name=''; $prefix='PG'; $num='payment'; break;
 }
 
 $data = ControllerGeneral::ctrRecord('single', $tbl, ['id'=>$routes[3]] );
-
 $terminal = ControllerGeneral::ctrRecord('single','terminals',['id'=>$data['terminal_id']]);
-if( $data['type'] ){ if( (int) $data['type'] == 1 ){ $prefix=$terminal['sale_code']; } }
 
+if( $data['type'] ){
+    if( (int)$data['type'] == 2 ){ $prefix=$terminal['sale_code']; }
+    else if( (int)$data['pay_type'] == 2  ){ $prefix='AP'; }
+}
 
 switch( $routes[2] ){
-    case 1: $total_txt=$data['total']; break;
+    case 1: case 3: $total_txt=$data['total']; break;
     case 2: $total_txt=$data['difference']; break;
 }
 
@@ -32,7 +35,7 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
 <div id="box_print" class="bg-white">
     <div id="blqHeader">
         <div class="text-center"><img src="<?=$url.str_replace('../','',$template['logo'])?>" class="w-50" alt="logo"></div><br>
-        <?php if( $prefix == 'CV' ):?>
+        <?php if( $prefix == 'CV' || $prefix == 'AP' ):?>
             <div class="text-center text-lg"><pre><?=$template['print_header']?></pre></div>
         <?php else:?>
             <div class="text-center text-lg"><pre><?=$template['print_header_fe']?></pre></div>
@@ -47,101 +50,81 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
         <div>Cel: <?=$customer['phone']?></div>
     </div> <hr>
     <div id="blqTbl">
+        <?php if( $routes[2] == 1 ): $products = json_decode($data['products'] ?? '[]', true); ?>
+            <table class="tbl table-sm w-100">
+                <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
+                <tbody>
+                    <?php foreach( $products as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
+                    <tr class="text-center">
+                        <td class="text-start"><?=$value['pro']?></td>
+                        <td class="text-start"><?=$value['siz']?></td>
+                        <td><?=number_format( $value['pri'] )?></td>
+                        <td><?=$value['qty']?></td>
+                        <td class="text-end"><?=number_format( $tot )?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table><hr>
+            <div class="row pb-3">
+                <div class="col-8 text-end ">
+                    <li>Sub-total:</li><li>Dto:</li><li><li>Total:</li>
+                    <?php if($data['pay_type'] == 2): ?>
+                    <li>Abono:</li><li><li>Saldo:</li>
+                    <?php endif ?>
+                </div>
+                <div class="col-4 text-end ">
+                    <li><?=number_format($data['sub_total'])?></li>
+                    <li><?=number_format($data['discount'])?></li>
+                    <li><?=number_format($data['total'])?></li>
+                    <?php if($data['pay_type'] == 2): ?>
+                    <li><?=number_format($data['pay'])?></li>
+                    <li><?=number_format($data['balance'])?></li>
+                    <?php endif ?>
+                </div>
+            </div>
+        <?php endif?>
+
         <?php if( $routes[2] == 2 ): $products_in = json_decode($data['products_in'] ?? '[]', true); ?>
-        <p class="text-center">Devolución</p>
-        <table class="tbl table-sm w-100">
-            <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
-            <tbody>
-                <?php foreach( $products_in as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
-                <tr class="text-center">
-                    <td class="text-start"><?=$value['pro']?></td>
-                    <td class="text-start"><?=$value['siz']?></td>
-                    <td><?=number_format( $value['pri'] )?></td>
-                    <td><?=$value['qty']?></td>
-                    <td class="text-end"><?=number_format( $tot )?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table><hr>
-        <?php $products_out = json_decode($data['products_out'] ?? '[]', true); ?>
-        <p class="text-center">Cambio</p>
-        <table class="tbl table-sm w-100">
-            <thead class="text-center"><th>Producto</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
-            <tbody>
-                <?php foreach( $products_out as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
-                <tr class="text-center">
-                    <td class="text-start"><?=$value['pro']?></td>
-                    <td><?=number_format( $value['pri'] )?></td>
-                    <td><?=$value['qty']?></td>
-                    <td class="text-end"><?=number_format( $tot )?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table><hr>
-        <div class="row pb-3">
-            <div class="col-9 text-end ">
-                <li>Entra:</li><li>Sale:</li><li><li>Excedente:</li>
+            <p class="text-center">Devolución</p>
+            <table class="tbl table-sm w-100">
+                <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
+                <tbody>
+                    <?php foreach( $products_in as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
+                    <tr class="text-center">
+                        <td class="text-start"><?=$value['pro']?></td>
+                        <td class="text-start"><?=$value['siz']?></td>
+                        <td><?=number_format( $value['pri'] )?></td>
+                        <td><?=$value['qty']?></td>
+                        <td class="text-end"><?=number_format( $tot )?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table><hr>
+                    <?php $products_out = json_decode($data['products_out'] ?? '[]', true); ?>
+                    <p class="text-center">Cambio</p>
+                    <table class="tbl table-sm w-100">
+                        <thead class="text-center"><th>Producto</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
+                        <tbody>
+                            <?php foreach( $products_out as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
+                            <tr class="text-center">
+                                <td class="text-start"><?=$value['pro']?></td>
+                                <td><?=number_format( $value['pri'] )?></td>
+                                <td><?=$value['qty']?></td>
+                                <td class="text-end"><?=number_format( $tot )?></td>
+                            </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table><hr>
+            <div class="row pb-3">
+                <div class="col-9 text-end ">
+                    <li>Entra:</li><li>Sale:</li><li><li>Excedente:</li>
+                </div>
+                <div class="col-3 text-end ">
+                    <li><?=number_format($data['value_in'])?></li>
+                    <li><?=number_format($data['value_out'])?></li>
+                    <li><?=number_format($data['difference'])?></li>
+                </div>
             </div>
-            <div class="col-3 text-end ">
-                <li><?=number_format($data['value_in'])?></li>
-                <li><?=number_format($data['value_out'])?></li>
-                <li><?=number_format($data['difference'])?></li>
-            </div>
-        </div>
-        <?php endif?>
-
-        <?php if( $routes[2] == 1 ): $products = json_decode($data['products'] ?? '[]', true); ?>
-        <table class="tbl table-sm w-100">
-            <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
-            <tbody>
-                <?php foreach( $products as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
-                <tr class="text-center">
-                    <td class="text-start"><?=$value['pro']?></td>
-                    <td class="text-start"><?=$value['siz']?></td>
-                    <td><?=number_format( $value['pri'] )?></td>
-                    <td><?=$value['qty']?></td>
-                    <td class="text-end"><?=number_format( $tot )?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table><hr>
-        <div class="row pb-3">
-            <div class="col-8 text-end ">
-                <li>Sub-total:</li><li>Dto:</li><li><li>Total:</li>
-            </div>
-            <div class="col-4 text-end ">
-                <li><?=number_format($data['sub_total'])?></li>
-                <li><?=number_format($data['discount'])?></li>
-                <li><?=number_format($data['total'])?></li>
-            </div>
-        </div>
-        <?php endif?>
-
-        <?php if( $routes[2] == 1 ): $products = json_decode($data['products'] ?? '[]', true); ?>
-        <table class="tbl table-sm w-100">
-            <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
-            <tbody>
-                <?php foreach( $products as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
-                <tr class="text-center">
-                    <td class="text-start"><?=$value['pro']?></td>
-                    <td class="text-start"><?=$value['siz']?></td>
-                    <td><?=number_format( $value['pri'] )?></td>
-                    <td><?=$value['qty']?></td>
-                    <td class="text-end"><?=number_format( $tot )?></td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table><hr>
-        <div class="row pb-3">
-            <div class="col-8 text-end ">
-                <li>Sub-total:</li><li>Dto:</li><li><li>Total:</li>
-            </div>
-            <div class="col-4 text-end ">
-                <li><?=number_format($data['sub_total'])?></li>
-                <li><?=number_format($data['discount'])?></li>
-                <li><?=number_format($data['total'])?></li>
-            </div>
-        </div>
         <?php endif?>
 
         <div class="row pb-3">
@@ -160,7 +143,7 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
     </div>
     <div id="blqTxtValue" class="text-center text-sm">( Son: <?=valuesInLetters( abs($total_txt) )?> )<hr></div>
     <div id="blqQR">
-        <?php if( $routes[2] == 1 && (int)$data['type'] == 1  ) :
+        <?php if( $routes[2] == 1 && (int)$data['type'] == 2  ) :
             /* $data_fe = json_decode( $data['data_fe'], true ); */
             $qrData = json_encode([
                 'numfac' => $data['sale'] ,
