@@ -19,6 +19,8 @@ class ControllerAction {
                 $data[$field] = $value;
             }
 
+            $data['status'] = $data['balance'] > 0 ? 2 : 1 ;
+
             $reply = ($_POST['id'] == 0)
                 ? ModelsGeneral::mdlInsertRow('sales', $data)
                 : ModelsGeneral::mdlUpdateRow('sales', $data);
@@ -28,6 +30,36 @@ class ControllerAction {
             localStorageClear();
             $print = $_POST['sell'] == 'large' ? 'print-laptop' : 'print' ;
             print_pos('commercial/'.$print.'/1/' . $reply);
+        }
+    }
+
+    static public function payment(): void {
+        if (isset($_POST['separated'])){
+            if( $_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
+
+            $payment = ControllerGeneral::ctrRecord( 'single', 'payments', ['status'=>['op'=>'!=', 'val'=>0]], ['order'=>'ORDER BY id DESC', 'limit'=>'LIMIT 1'] );
+
+            $num = $payment ? $payment['payment'] + 1 : 1;
+            $data = ['payment' => $num];
+
+            foreach ($_POST as $field => $value) {
+                if ($field === 'separated' || $value === '') continue;
+                $data[$field] = $value;
+            }
+
+            $reply = ($_POST['id'] == 0)
+                ? ModelsGeneral::mdlInsertRow('payments', $data)
+                : ModelsGeneral::mdlUpdateRow('payments', $data);
+            
+            if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar la venta. Inténtelo nuevamente.', 'error'); return; }
+
+            $sale = ControllerGeneral::ctrRecord( 'single', 'sales', ['id'=>$_POST['sales_id']] );
+            $newBalance = ($sale['balance'] ?? 0) - ($_POST['value'] ?? 0);
+            ModelsGeneral::mdlUpdateRow('sales', [ 'id'=>$_POST['sales_id'], 'balance'=>$newBalance, 'status'=> $newBalance <= 0 ? 1 : 2 ]);
+
+            localStorageClear();
+            $print = $_POST['separated'] == 'large' ? 'print-laptop' : 'print' ;
+            print_pos('commercial/'.$print.'/3/' . $reply);
         }
     }
 

@@ -1,34 +1,33 @@
 <?php
-    if (isset($routes[2]) && !is_numeric($routes[2])) { $us = in_array($user['role'], [1, 2]) ? 0 : $user['id'];
-        echo '<script>window.location.href="' . $url . 'commercial/daily-closing/' . $us . '/' . current_date('date') . '";</script>'; exit;
-    }
+$today = current_date('date');
+$base = $url . 'commercial/daily-closing/';
+$isAdmin = in_array($user['role'], [1, 2]);
 
-    if (!in_array($user['role'], [1, 2]) && $user['id'] != $routes[2]) {
-        echo '<script>window.location.href="' . $url . 'commercial/daily-closing/' . $user['id'] . '/' . current_date('date') . '";</script>'; exit;
-    }
+$u = $routes[2] ?? $user['id'];
+$d = $routes[3] ?? $today;
 
-    if (isset($routes[3]) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $routes[3])) {
-        echo '<script>window.location.href="' . $url . 'commercial/daily-closing/' . $user['id'] . '/' . current_date('date') . '";</script>'; exit;
-    }
+if (!is_numeric($u)) { $redir = $isAdmin ? 0 : $user['id']; echo "<script>location.href='{$base}{$redir}/{$today}';</script>"; exit; }
+if (!$isAdmin && $user['id'] != $u) { echo "<script>location.href='{$base}{$user['id']}/{$today}';</script>"; exit; }
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) { echo "<script>location.href='{$base}{$user['id']}/{$today}';</script>"; exit; }
 
-    $sel  = $routes[2]; $date = $routes[3];
+$sel = $u;
+$date = $d;
 
-    $terminals = ControllerGeneral::ctrRecord('all', 'terminals', ['status' => 1]);
-    $terminalMap = array_column($terminals, 'sale_code', 'id');
+$terminals = ControllerGeneral::ctrRecord('all', 'terminals', ['status' => 1]);
+$terminalMap = array_column($terminals, 'sale_code', 'id');
+$users = ControllerGeneral::ctrRecord('all', 'users', ['status' => 1]);
 
-    $users = ControllerGeneral::ctrRecord('all', 'users', ['status' => 1]);
-    
-    $isSupervisor = in_array($user['role'], [1, 2]) && $sel == 0;
-    $options = [ 'customWhere' => 'WHERE DATE(created) = :fecha', 'params' => [':fecha' => $date] ];
-    $commonFilter = ['terminal_id' => ['op' => '!=', 'val' => 1]];
+$isSupervisor = $isAdmin && $sel == 0;
 
-    $filter  = $isSupervisor ? $commonFilter : array_merge(['vendor_id' => $sel], $commonFilter);
+$opt = [ 'customWhere' => 'WHERE DATE(created) = :fecha' . ($isSupervisor ? '' : ' AND cashier_id = :c'), 'params'=> $isSupervisor ? [':fecha' => $date] : [':fecha' => $date, ':c' => $sel] ];
 
-    $sales   = ControllerGeneral::ctrRecord('all', 'sales', $filter, $options);
-    $changes = ControllerGeneral::ctrRecord('all', 'changes_returns', $filter, $options);
+$sales = ControllerGeneral::ctrRecord('all', 'sales', [], $opt);
+$changes = ControllerGeneral::ctrRecord('all', 'changes_returns', [], $opt);
 
-    $sumPayment = [];
+$sumPayment = [];
 ?>
+
+
 
 
 <div class="page">
@@ -85,7 +84,7 @@
                                     <tbody>
                                     <?php 
                                         $totSal = 0; $tbl = 'sales';
-                                        foreach ($sales as $row):
+                                        foreach ($sales as $row): if($row['pay_type']==1):
 
                                             $ids = isset($terminalMap[$row['terminal_id']]) ? $terminalMap[$row['terminal_id']] . $row['sale'] : $row['sale'];
                                             
@@ -131,6 +130,7 @@
                                             <td><div class="btn-group btn-group-sm"><?=$btns?></div></td>
                                             <td><small><?= date("H:i:s", strtotime($row['created'])) ?></small></td>
                                         </tr>
+                                        <?php endif; ?>
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
@@ -139,7 +139,77 @@
                     </div>
                 </div>
                 
-                <div class="card bl-yellow mb-1" id="blqChanges">
+                <div class="card bl-yellow mb-1" id="blqSeparate">
+                    <div class="card-header bg-white hand boxIcon" data-bs-toggle="collapse" href="#bqlSeparateDetailed">
+                        <div class="fw-bold">Apartados</div><i class="fas fa-angle-up"></i>
+                    </div>
+                    <div id="bqlSeparateDetailed" class="collapse">
+                        <div class="card-body p-1">
+                            <div class="table-responsive">
+                                <table class="table table-sm text-sm" id="tblSeparate">
+                                    <thead class="text-center">
+                                        <th>Venta</th> <th>Cliente</th> <th>Subtotal</th> <th>Dto</th> <th>Total</th> <th>Abonos</th> <th>Pagos</th> <th>Acciones</th> <th><small>Creación</small></th>
+                                    </thead>
+                                    <tbody>
+                                    <?php 
+                                        $totSal = 0; $tbl = 'sales';
+                                        foreach ($sales as $row): if($row['pay_type']==2):
+
+                                            $ids = isset($terminalMap[$row['terminal_id']]) ? $terminalMap[$row['terminal_id']] . $row['sale'] : $row['sale'];
+                                            
+                                            $btnPrint = '<button class="btn btn-outline-primary btn-xs btnPrint" idr="'.$row['id'].'" tbl="'.$tbl.'" data-bs-toggle="tooltip" title="Documento"><i class="fas fa-print"></i></button>';
+                                            $btnDetailed = '<button class="btn btn-outline-secondary btn-xs btnDetailed" idr="'.$row['id'].'" tbl="'.$tbl.'" ids="'.$ids.'" typ="sal" data-bs-toggle="tooltip" title="Detalle"><i class="far fa-folder-open"></i></button>';
+                                            $btnRemove = '<button class="btn btn-outline-danger btn-xs btnRemove" idr="'.$row['id'].'" tbl="'.$tbl.'" data-bs-toggle="tooltip" title="Anular"><i class="far fa-trash-alt"></i></button>';
+                                            $msgDelete = '<span class="badge bg-secondary ms-2">Eliminada</span>';
+
+                                            $btns = $row['status'] == 0 
+                                                ? $msgDelete . $btnDetailed 
+                                                : ( ($user['role'] == 2 || $user['role'] == 3) 
+                                                    ? $btnPrint . $btnDetailed . $btnRemove
+                                                    : $btnPrint . $btnDetailed  );
+                                            $totSal += $row['total'] ;
+                                    ?>
+                                        <tr>
+                                            <td> <?= $ids ?> </td>
+                                            <td><?= htmlspecialchars($row['client_name']) ?></td>
+                                            <td><?= number_format($row['sub_total']) ?></td>
+                                            <td><?= number_format($row['discount']) ?></td>
+                                            <td><?= number_format($row['total']) ?></td>
+                                            <td><?= number_format($row['pay']) ?></td>
+                                            <td>
+                                                <div class="row pb-3">
+                                                    <div class="col-8 text-end text-sm">
+                                                        <?php $payment = json_decode( $row['payment'], true ); foreach($payment as $pay) :
+                                                            $form  = $pay['form'];
+                                                            $value = (int) str_replace(['.', ','], '', $pay['value']);
+
+                                                            if (!isset($sumPayment[$form])) { $sumPayment[$form] = 0; }
+
+                                                            $sumPayment[$form] += $value;
+                                                            ?>
+                                                        <li><?=$pay['form']?>:</li>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                    <div class="col-4 text-end text-sm">
+                                                        <?php foreach($payment as $pay) :?>
+                                                        <li><?=$pay['value']?></li>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td><div class="btn-group btn-group-sm"><?=$btns?></div></td>
+                                            <td><small><?= date("H:i:s", strtotime($row['created'])) ?></small></td>
+                                        </tr>
+                                        <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card bl-grey mb-1" id="blqChanges">
                     <div class="card-header bg-white hand boxIcon" data-bs-toggle="collapse" href="#bqlChangesDetailed">
                         <div class="fw-bold">Cambios / devoluciones</div><i class="fas fa-angle-down"></i>
                     </div>

@@ -126,7 +126,6 @@ $users = ControllerGeneral::ctrRecord('all', 'users');
                                     </tfoot>
                                 </table>
                             </div>
-                            
                         </div>
                         <div class="card bl-green p-2 mt-2" id="blqClosure">
                             <h6 class="text-center text-corporate mt-2 mb-2">Observaciones</h6>
