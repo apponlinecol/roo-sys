@@ -6,24 +6,31 @@ $idr=$routes[3];
 switch ( $routes[2] ){
     case 1: $tbl='sales'; $name=''; $prefix='CV'; $num='sale'; break;
     case 2: $tbl='changes_returns'; $name='Cambio y/o devolución'; $prefix='CD'; $num='id'; break;
-    case 3: $tbl='payments'; $name=''; $prefix='PG'; $num='payment'; break;
+    case 3: $tbl='payments'; $name=''; $prefix='RC'; $num='payment'; break;
 }
 
 $data = ControllerGeneral::ctrRecord('single', $tbl, ['id'=>$routes[3]] );
 $terminal = ControllerGeneral::ctrRecord('single','terminals',['id'=>$data['terminal_id']]);
 
-if( $data['type'] ){
+if( isset( $data['type'] )  ){
     if( (int)$data['type'] == 2 ){ $prefix=$terminal['sale_code']; }
     else if( (int)$data['pay_type'] == 2  ){ $prefix='AP'; }
 }
 
 switch( $routes[2] ){
-    case 1: case 3: $total_txt=$data['total']; break;
+    case 1: $total_txt=$data['total']; break;
     case 2: $total_txt=$data['difference']; break;
+    case 3: $total_txt=$data['value']; break;
 }
 
-$tPay = $data['pay'] ;
+$tPay = isset($data['pay'] ) ? $data['pay'] : $data['value'] ;
+$vendor = isset($data['vendor_name']) ? $data['vendor_name'] : $data['cashier_name']  ;
+$txtResponse = isset($data['vendor_name']) ? 'Vendedor': 'Cajero' ;
+$dataPay = $routes[2] == 3 ? $data['payments']: $data['payment'] ;
 $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['client_id']] );
+
+if( $routes[2] == 3 ){ $sale = ControllerGeneral::ctrRecord('single', 'sales', ['id'=>$data['sales_id']]); }
+
 ?>
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
@@ -35,7 +42,7 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
 <div id="box_print" class="bg-white">
     <div id="blqHeader">
         <div class="text-center"><img src="<?=$url.str_replace('../','',$template['logo'])?>" class="w-50" alt="logo"></div><br>
-        <?php if( $prefix == 'CV' || $prefix == 'AP' ):?>
+        <?php if( $prefix == 'CV' || $prefix == 'AP' || $prefix == 'RC' ):?>
             <div class="text-center text-lg"><pre><?=$template['print_header']?></pre></div>
         <?php else:?>
             <div class="text-center text-lg"><pre><?=$template['print_header_fe']?></pre></div>
@@ -44,7 +51,11 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
     <div id="blqBasicData" class="pt-3">
         <div class="text-end pb-2"><?=$name?> <?=$prefix.'-'.$data[$num]?></div>
         <div class="text-left">Fecha: <?=$data['created']?></div>
-        <div class="text-left">Vendedor: <?=$data['vendor_name']?></div> <hr>
+        <div class="text-left"><?=$txtResponse?>: <?=$vendor?></div>
+        <?php if( $routes[2] == 3 ):?>
+            <div class="text-left">Venta del pago: <span class="text-bold">V-<?=(int)$sale['sale']?></span></div> 
+        <?php endif?>
+        <hr>
         <div>Cliente: <?=str_replace('.','',str_replace(',','',$customer['client_name']))?></div>
         <div>Correo: <?=$customer['email']?></div>
         <div>Cel: <?=$customer['phone']?></div>
@@ -127,18 +138,25 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
             </div>
         <?php endif?>
 
-        <div class="row pb-3">
-            <div class="col-8 text-end text-sm">
-                <?php $payment = json_decode( $data['payment'], true ); foreach($payment as $pay) :?>
-                <li><?=$pay['form']?>:</li>
-                <?php endforeach ?>
+        <?php if( $routes[2] == 3 ): ?>
+
+            <div class="row">
+                <div class="col-8 text-end text-lg"> Valor total:<br> Pago realizado:<br> Total pagos:<br> Saldo actual:<br> </div>
+                <div class="col-4 text-end text-lg"> <?=number_format($sale['total'])?><br><span class="text-bold"><?=number_format($data['value'])?></span> <br><?=number_format($sale['pay'])?><br><?=number_format($sale['balance'])?><br> </div>
+            </div><hr>
+            <div class="row pb-3">
+                <div class="col-8 text-end text-sm">
+                    <?php $payment = json_decode( $dataPay, true ); foreach($payment as $pay) :?>
+                    <li><?=$pay['form']?>:</li>
+                    <?php endforeach ?>
+                </div>
+                <div class="col-4 text-end text-sm">
+                    <?php foreach($payment as $pay) :?>
+                    <li><?=$pay['value']?></li>
+                    <?php endforeach ?>
+                </div>
             </div>
-            <div class="col-4 text-end text-sm">
-                <?php foreach($payment as $pay) :?>
-                <li><?=$pay['value']?></li>
-                <?php endforeach ?>
-            </div>
-        </div>
+        <?php endif?>
 
     </div>
     <div id="blqTxtValue" class="text-center text-sm">( Son: <?=valuesInLetters( abs($total_txt) )?> )<hr></div>
@@ -176,7 +194,7 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
     <div id="blqFooter">
         <?php if( $prefix == 'CV' ):?>
             <div class="text-center text-sm p-2"><?=$template['print_footer']?></div>
-        <?php else:?>
+        <?php elseif( $prefix == 'FE' ):?>
             <div class="text-center text-sm p-2"><?=$template['print_footer_fe']?></div>
         <?php endif?>
         <div class="text-center text-sm pb-1">*Elaborado por www.apponlinecol.com*</div>

@@ -55,7 +55,8 @@ class ControllerAction {
 
             $sale = ControllerGeneral::ctrRecord( 'single', 'sales', ['id'=>$_POST['sales_id']] );
             $newBalance = ($sale['balance'] ?? 0) - ($_POST['value'] ?? 0);
-            ModelsGeneral::mdlUpdateRow('sales', [ 'id'=>$_POST['sales_id'], 'balance'=>$newBalance, 'status'=> $newBalance <= 0 ? 1 : 2 ]);
+            $newPay = ($sale['pay'] ?? 0) + ($_POST['value'] ?? 0);
+            ModelsGeneral::mdlUpdateRow('sales', [ 'id'=>$_POST['sales_id'], 'balance'=>$newBalance, 'pay'=>$newPay, 'status'=> $newBalance <= 0 ? 1 : 2 ]);
 
             localStorageClear();
             $print = $_POST['separated'] == 'large' ? 'print-laptop' : 'print' ;
