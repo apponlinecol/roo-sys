@@ -6,7 +6,7 @@ $idr=$routes[3];
 switch ( $routes[2] ){
     case 1: $tbl='sales'; $name=''; $prefix='CV'; $num='sale'; break;
     case 2: $tbl='changes_returns'; $name='Cambio y/o devolución'; $prefix='CD'; $num='id'; break;
-    case 3: $tbl='payments'; $name=''; $prefix='RC'; $num='payment'; break;
+    case 3: $tbl='payments'; $name='Recibo de caja'; $prefix='RC'; $num='payment'; break;
 }
 
 $data = ControllerGeneral::ctrRecord('single', $tbl, ['id'=>$routes[3]] );
@@ -26,7 +26,7 @@ switch( $routes[2] ){
 $tPay = isset($data['pay'] ) ? $data['pay'] : $data['value'] ;
 $vendor = isset($data['vendor_name']) ? $data['vendor_name'] : $data['cashier_name']  ;
 $txtResponse = isset($data['vendor_name']) ? 'Vendedor': 'Cajero' ;
-$dataPay = $routes[2] == 3 ? $data['payments']: $data['payment'] ;
+$dataPay = $routes[2] == 2 ? $data['payment'] ?? [] : $data['payments'] ?? [] ;
 $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['client_id']] );
 
 if( $routes[2] == 3 ){ $sale = ControllerGeneral::ctrRecord('single', 'sales', ['id'=>$data['sales_id']]); }

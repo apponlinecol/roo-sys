@@ -143,11 +143,18 @@ class AjaxGeneral{
 
         if ($table === 'references' && isset($data['field'], $data['idr']) && $data['field'] === 'available') {
             $newAvailability = json_decode($data['value'], true);
+            if (isset($data['barCode'])) { $newAvailability['barCode'] = $data['barCode']; }
+
             $referenceId = $data['idr'];
             $isDeleteAction = isset($data['actionType']) && $data['actionType'] === 'delete';
 
             $currentRecord = ControllerGeneral::ctrRecord('single', $table, ['id' => $referenceId]);
-            $existingAvailabilities = json_decode($currentRecord['available'] ?? '[]', true);
+            
+            $rawAvail = $currentRecord['available'] ?? '[]';
+            if (!$rawAvail) { $rawAvail = '[]'; }
+
+            $existingAvailabilities = json_decode($rawAvail, true);
+            if (!is_array($existingAvailabilities)) { $existingAvailabilities = []; }
 
             $tempAvailabilities = [];
             foreach ($existingAvailabilities as $item) {
@@ -167,8 +174,8 @@ class AjaxGeneral{
                 $storageData = [
                     'terminal_name' => 'bodega', 'terminal_id' => 0,
                     'idr' => $referenceId, 'ref' => $currentRecord['ref'] ?? null, 'product' => $currentRecord['product'] ?? null,
-                    'size' => $newAvailability['size'], 'color' => $newAvailability['color'],
-                    'quantity' => (int)$newAvailability['qty']
+                    'size' => $newAvailability['size'], 'color' => $newAvailability['color'], 'color' => $newAvailability['color'],
+                    'quantity' => (int)$newAvailability['qty'], 'upc' => $newAvailability['barCode']
                 ];
 
                 $existingStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0 , 'idr'=>$referenceId, 'size'=>$newAvailability['size'], 'color'=>$newAvailability['color'] ]);
@@ -339,7 +346,7 @@ class AjaxGeneral{
             else {
                 $reply = ControllerGeneral::ctrInsertRow('storages', [
                     'terminal_id' => $transfer['receiving_terminal'], 'terminal_name' => $transfer['receiving_terminal_name'],
-                    'idr' => $pro['idr'], 'ref' => $pro['ref'], 'product' => $pro['pro'], 'size' => $pro['siz'], 'color' => $pro['col'], 'quantity' => $pro['qty']
+                    'idr' => $pro['idr'], 'ref' => $pro['ref'], 'product' => $pro['pro'], 'size' => $pro['siz'], 'color' => $pro['col'], 'quantity' => $pro['qty'], 'upc' => $pro['upc']
                 ]);
             }
 

@@ -158,11 +158,12 @@ class ControllerAction {
                 $qty = $row['qty'] ?? 0;
                 $size = $row['size'] ;
                 $color = $row['color'] ;
+                $barCode = $row['barCode'];
 
-                $existStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0, 'idr'=>$idr, 'size'=>$size, 'color'=>$color ]); echo json_encode($existStorage) ;
+                $existStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0, 'idr'=>$idr, 'size'=>$size, 'color'=>$color ]);
 
                 if ($existStorage) { ControllerGeneral::ctrUpdateRow('storages', [ 'id'=>$existStorage['id'], 'quantity'=>($existStorage['quantity'] ?? 0) + $qty ]); }
-                else { ControllerGeneral::ctrInsertRow('storages', [ 'terminal_id'=>0, 'terminal_name'=>'bodega', 'idr'=>$idr, 'ref'=>$row['ref'], 'product'=>$row['ele'], 'size'=>$size, 'color'=>$color, 'quantity'=>$qty ]); }
+                else { ControllerGeneral::ctrInsertRow('storages', [ 'terminal_id'=>0, 'terminal_name'=>'bodega', 'idr'=>$idr, 'ref'=>$row['ref'], 'product'=>$row['ele'], 'size'=>$size, 'color'=>$color, 'quantity'=>$qty, 'upc'=>$barCode ]); }
                     
                 $references = ControllerGeneral::ctrRecord('single', 'references', ['id' => $idr]);
 
@@ -177,12 +178,12 @@ class ControllerAction {
                 foreach ($dbAvail as $item) {
                     $key = $item['size'] . '|' . $item['color'];
                     $item['qty'] = intval($item['qty']);
-                    $map[$key] = [ 'size' => $item['size'], 'color' => $item['color'], 'qty' => $item['qty'] ];
+                    $map[$key] = [ 'size' => $item['size'], 'color' => $item['color'], 'qty' => $item['qty'], 'barCode' => $item['barCode'] ];
                 }
 
                 $key = $size . '|' . $color;
 
-                if (!isset($map[$key])) { $map[$key] = [ 'size' => $size, 'color' => $color, 'qty' => $qty ]; }
+                if (!isset($map[$key])) { $map[$key] = [ 'size' => $size, 'color' => $color, 'qty' => $qty, 'barCode' => $barCode ]; }
                 else { $map[$key]['qty'] += $qty; }
 
                 $dbAvail = array_values($map);
@@ -204,20 +205,10 @@ class ControllerAction {
 
             $data = [];
             foreach ($_POST as $field => $value) {
-                if ( $value === '') continue;
+                if ( $field === 'changesReturns' || $value === '') continue;
                 $value = trim($value);
-                $data[$field] = in_array($field, ['value_in','value_out','difference','cash', 'card', 'other']) ? str_replace('.', '', $value) : $value;
+                $data[$field] = in_array($field, ['value_in','value_out','difference','value']) ? str_replace('.', '', $value) : $value;
             }
-
-            $diff = abs((float)$_POST['difference']);
-            $pay_cash = (float)$_POST['cash']; $card = (float)$_POST['card']; $other = (float)$_POST['other'];
-            $pay_virt = $card + $other;
-
-            if ( $pay_virt >= $diff ) { $cash = 0; }
-            elseif ( $pay_virt + $pay_cash > $diff ) { $cash = $diff - $pay_virt; }
-            else { $cash = $pay_cash; }
-
-            $data['cash'] = $cash ;
 
             $reply = ($_POST['id'] == 0)
                 ? ModelsGeneral::mdlInsertRow('changes_returns', $data)
@@ -226,7 +217,8 @@ class ControllerAction {
             if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar el cambio/devolución. Inténtelo nuevamente.', 'error'); return; }
 
             localStorageClear();
-            print_pos('commercial/print/2/' . $reply);
+            $print = $_POST['changesReturns'] == 'large' ? 'print-laptop' : 'print' ;
+            print_pos('commercial/'.$print.'/2/' . $reply);
         }
     }
 

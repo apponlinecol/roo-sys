@@ -116,7 +116,7 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
                                                             <div class="table-responsive p-1">
                                                                 <table class="table table-sm text-sm mb-0" id="tblAvailability">
                                                                     <thead>
-                                                                        <tr> <th>Cantidad</th> <th>Tamaño</th> <th>Color</th> <th>Acciones</th> </tr>
+                                                                        <tr> <th>Cantidad</th> <th>Tamaño</th> <th>Color</th> <th>UPC</th> <th>Acciones</th> </tr>
                                                                     </thead>
                                                                     <tbody> </tbody>
                                                                     <tfoot>
@@ -124,7 +124,7 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
                                                                             <td> <?=renderInputField([ 'name'=>'qty', 'place'=>'Cantidad', 'class'=>'formatWhole text-center', 'reqClass'=>'rAva' ])?> </td>
                                                                             <td> <?=renderSelectField([ 'name'=>'size', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'size', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
                                                                             <td> <?=renderSelectField([ 'name'=>'color', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'color', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
-                                                                            <td> <button class="btn btn-corporate" id="btnAvailable" type="button" > <i class="far fa-check-square"></i> </button> </td>
+                                                                            <td> <button class="btn btn-corporate" id="btnAvailable" type="button" > <i class="far fa-check-square"></i> </button> </td> <td></td>
                                                                         </tr>
                                                                     </tfoot>
                                                                 </table>

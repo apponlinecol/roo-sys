@@ -23,6 +23,7 @@ $opt = [ 'customWhere' => 'WHERE DATE(created) = :fecha' . ($isSupervisor ? '' :
 
 $sales = ControllerGeneral::ctrRecord('all', 'sales', [], $opt);
 $changes = ControllerGeneral::ctrRecord('all', 'changes_returns', [], $opt);
+$payments = ControllerGeneral::ctrRecord('all', 'payments', [], $opt);
 
 $sumPayment = [];
 ?>
@@ -209,7 +210,7 @@ $sumPayment = [];
                     </div>
                 </div>
 
-                <div class="card bl-grey mb-1" id="blqChanges">
+                <!-- <div class="card bl-grey mb-1" id="blqChanges">
                     <div class="card-header bg-white hand boxIcon" data-bs-toggle="collapse" href="#bqlChangesDetailed">
                         <div class="fw-bold">Cambios / devoluciones</div><i class="fas fa-angle-down"></i>
                     </div>
@@ -218,7 +219,7 @@ $sumPayment = [];
                             <div class="table-responsive">
                                 <table class="table table-sm text-sm" id="tblChanges">
                                     <thead class="text-center">
-                                        <th>Venta</th> <th>Cliente</th> <th>Devolución</th> <th>Cambio</th> <th>Total</th> <th>Efectivo</th> <th>Tarjeta</th> <th>Transferencia</th> <th>Acciones</th> <th><small>Creación</small></th>
+                                        <th>Venta</th> <th>Cliente</th> <th>Devolución</th> <th>Cambio</th> <th>Total</th> <th>Pagos</th> <th>Acciones</th> <th><small>Creación</small></th>
                                     </thead>
                                     <tbody>
                                         <?php 
@@ -249,6 +250,72 @@ $sumPayment = [];
                                             <td><?= number_format($row['cash']) ?></td>
                                             <td><?= number_format($row['card']) ?></td>
                                             <td><?= number_format($row['other']) ?></td>
+                                            <td><div class="btn-group btn-group-sm"><?= $btns ?></div></td>
+                                            <td><small><?= date("H:i:s", strtotime($row['created'])) ?></small></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div> -->
+
+                <div class="card bl-danger mb-1" id="blqPayments">
+                    <div class="card-header bg-white hand boxIcon" data-bs-toggle="collapse" href="#bqlPaymentsDetailed">
+                        <div class="fw-bold">Pagos apartados</div><i class="fas fa-angle-down"></i>
+                    </div>
+                    <div id="bqlPaymentsDetailed" class="collapse ">
+                        <div class="card-body p-1">
+                            <div class="table-responsive">
+                                <table class="table table-sm text-sm" id="tblPayments">
+                                    <thead class="text-center">
+                                        <th>RC</th> <th>Cliente</th> <th>Venta</th> <th>Total</th> <th>Saldo</th> <th>Pago</th> <th>Relación pagos</th> <th>Acciones</th> <th><small>Creación</small></th>
+                                    </thead>
+                                    <tbody>
+                                        <?php 
+                                        $cashC = $cardC = $otherC = 0; $tbl = 'payments';
+                                        foreach ($payments as $row):
+
+                                            $sal = ControllerGeneral::ctrRecord( 'single', 'sales', ['id'=>$row['sales_id']] );
+
+                                            $btnPrint = '<button class="btn btn-outline-primary btn-xs btnPrint" idr="'.$row['id'].'" tbl="'.$tbl.'" data-bs-toggle="tooltip" title="Documento"><i class="fas fa-print"></i></button>';
+                                            $btnDetailed = '<button class="btn btn-outline-secondary btn-xs btnDetailed" idr="'.$row['id'].'" tbl="'.$tbl.'" ids="'.$row['id'].'" typ="cha" data-bs-toggle="tooltip" title="Detalle"><i class="far fa-folder-open"></i></button>';
+                                            $btnRemove = '<button class="btn btn-outline-danger btn-xs btnRemove" idr="'.$row['id'].'" tbl="'.$tbl.'" data-bs-toggle="tooltip" title="Anular"><i class="far fa-trash-alt"></i></button>';
+                                            $msgDelete = '<span class="badge bg-secondary ms-2">Eliminada</span>';
+
+                                            $btns = $row['status'] == 0 
+                                                ? $msgDelete . $btnDetailed 
+                                                : ( ($user['role'] == 2 || $user['role'] == 3) 
+                                                    ? $btnPrint . $btnDetailed . $btnRemove
+                                                    : $btnPrint . $btnDetailed  );
+                                        ?>
+                                        <tr>
+                                            <td>RC-<?= htmlspecialchars($row['payment']) ?></td>
+                                            <td><?= $row['client_name'] ?></td>
+                                            <td><?= $sal['sale'] ?></td>
+                                            <td><?= number_format($sal['total']) ?></td>
+                                            <td><?= number_format($sal['balance']) ?></td>
+                                            <td><?= number_format($row['value']) ?></td>
+                                            <td>
+                                                <div class="row pb-3">
+                                                    <div class="col-8 text-end text-sm">
+                                                        <?php $payment = json_decode( $row['payments'], true ); foreach($payment as $pay) :
+                                                            $form  = $pay['form'];
+                                                            $value = (int) str_replace(['.', ','], '', $pay['value']);
+                                                            if (!isset($sumPayment[$form])) { $sumPayment[$form] = 0; }
+                                                            $sumPayment[$form] += $value;
+                                                            ?>
+                                                        <li><?=$pay['form']?>:</li>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                    <div class="col-4 text-end text-sm">
+                                                        <?php foreach($payment as $pay) :?>
+                                                        <li><?=$pay['value']?></li>
+                                                        <?php endforeach ?>
+                                                    </div>
+                                                </div>
+                                            </td>
                                             <td><div class="btn-group btn-group-sm"><?= $btns ?></div></td>
                                             <td><small><?= date("H:i:s", strtotime($row['created'])) ?></small></td>
                                         </tr>
