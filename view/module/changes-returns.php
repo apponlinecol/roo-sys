@@ -23,6 +23,10 @@ $tags = ControllerGeneral::ctrRecord('all', 'tags', ['status'=>1]);
     #tblPayments thead th:nth-child(1), #tblPayments tfoot th:nth-child(1) { width: 60% !important; }
     #tblPayments thead th:nth-child(2), #tblPayments tfoot th:nth-child(2) { width: 35% !important; }
     #tblPayments thead th:nth-child(3), #tblPayments tfoot th:nth-child(3) { width: 5% !important; text-align: center; }
+    #tblSelOut thead th, #tblSelIn thead th {
+        text-align: center;
+        vertical-align: middle;
+    }
 </style>
 
 <div class="page">

@@ -8,8 +8,9 @@ class ControllerAction {
             if( $_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
 
             $type = $_POST['type'] ;
+            $terminal_id = $_POST['terminal_id'] ;
 
-            $sales = ControllerGeneral::ctrRecord( 'single', 'sales', ['status'=>['op'=>'!=', 'val'=>0], 'type'=>$type ], ['order'=>'ORDER BY id DESC', 'limit'=>'LIMIT 1'] );
+            $sales = ControllerGeneral::ctrRecord( 'single', 'sales', ['status'=>['op'=>'!=', 'val'=>0], 'terminal_id'=>$terminal_id, 'type'=>$type ], ['order'=>'ORDER BY id DESC', 'limit'=>'LIMIT 1'] );
 
             $num = $sales ? $sales['sale'] + 1 : 1;
             $data = ['sale' => $num];
@@ -26,6 +27,13 @@ class ControllerAction {
                 : ModelsGeneral::mdlUpdateRow('sales', $data);
             
             if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar la venta. Inténtelo nuevamente.', 'error'); return; }
+
+            $products = json_decode($data['products'], true);
+            foreach ($products as $row) {
+                $ids = $row['ids'] ;                
+                $exiSto = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>$terminal_id, 'id'=>$ids ]);
+                if ($exiSto) { ControllerGeneral::ctrUpdateRow('storages', [ 'id'=>$exiSto['id'], 'quantity'=>($exiSto['quantity'] ?? 0) - $row['qty'] ]); }
+            }
 
             localStorageClear();
             $print = $_POST['sell'] == 'large' ? 'print-laptop' : 'print' ;
