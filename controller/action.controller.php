@@ -1,4 +1,6 @@
 <?php
+
+use GrahamCampbell\ResultType\Success;
 use services\Mailer;
 
 class ControllerAction {
@@ -204,6 +206,26 @@ class ControllerAction {
         }
     }
 
+    static public function expenses(): void {
+        if (isset($_POST['expense'])){
+            if( $_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
+
+            foreach ($_POST as $field => $value) {
+                if ($field === 'expense' || $value === '') continue;
+                $value = trim($value);
+                $data[$field] = in_array($field, ['value']) ? str_replace('.', '', $value) : $value;
+            }
+
+            $reply = ($_POST['id'] == 0)
+                ? ModelsGeneral::mdlInsertRow('expenses', $data)
+                : ModelsGeneral::mdlUpdateRow('expenses', $data);
+            
+            if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar el gasto. Inténtelo nuevamente.', 'error'); return; }
+
+            alert('Datos guardados con éxito', 'Los datos del gasto fueron guardados correctamente.', 'success');
+        }
+    }
+
     
 
     static public function changes_returns(): void {
@@ -301,25 +323,6 @@ class ControllerAction {
         }
     }
 
-    static public function save_topic(){
-        if (isset($_POST['title'])){
-            
-            $data = [];
-            foreach ($_POST as $field => $value) {
-                if (trim($value) !== '') {
-                    $data[$field] = is_string($value) ? trim($value) : $value;
-                }
-            }
-
-            $insertId = ($_POST['id'] == 0)
-                ? ModelsGeneral::mdlInsertRow('blog', $data)
-                : ModelsGeneral::mdlUpdateRow('blog', $data);
-
-            if (is_numeric($insertId)) { alert('Datos guardados con éxito', 'Los datos del nuevo tema fueron guardados correctamente.', 'success'); }
-            else { alert('Ocurrió un error', 'No se pudo guardar el nuevo tema. Inténtelo nuevamente.', 'error'); }
-        }
-    } 
-
     static public function newTag() {
         if (isset($_POST['newTag'])) {
 
@@ -327,9 +330,10 @@ class ControllerAction {
                 case 'category'     : $msg='Categoría creada';  break;
                 case 'size'         : $msg='Tamaño creado';     break;
                 case 'color'        : $msg='Color creado';      break;
+                case 'expenses'     : $msg='Item creado';      break;
             }
 
-            $ignoredFields = ['newTag'];
+            $ignoredFields = ['newTag','other_id'];
             $data = [];
             foreach ($_POST as $field => $value) {
                 if (in_array($field, $ignoredFields) || $value === '') continue;
@@ -340,10 +344,9 @@ class ControllerAction {
 
             $reply = ModelsGeneral::mdlInsertRow('tags', $data);
 
-            switch (is_numeric($reply)) {
-                case 'ok': alert('Datos guardados con éxito', $msg . ' de forma exitosa', 'success'); break;
-                default: alert('Ocurrio un error', 'Intente de nuevo o comuníquese con el administrador <small>(' . $reply . ')</small>', 'error'); break;
-            }
+            if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar el registro. Inténtelo nuevamente.', 'error'); return; }
+            alert('Datos guardados con éxito', $msg . ' de forma exitosa', 'success');
+
         }
     }
 

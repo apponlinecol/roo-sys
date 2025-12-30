@@ -32,13 +32,12 @@ $customer = ControllerGeneral::ctrRecord('single','customers', ['id'=>$data['cli
 if( $routes[2] == 3 ){ $sale = ControllerGeneral::ctrRecord('single', 'sales', ['id'=>$data['sales_id']]); }
 
 ?>
+
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
-    body { font-family: 'Roboto', sans-serif; }
-    #print{ background-color: #ffffff; width: 340px; padding: 5px; font-weight: bold; font-size: 14px; }
-    pre { font-family: 'Roboto', sans-serif; font-size: 14px; text-align: center; }
-    .print-logo{ max-width: 50%; height: auto;}
+    body { font-family: 'Roboto', sans-serif; font-weight: bold; }
 </style>
+
 <div id="box_print" class="bg-white">
     <div id="blqHeader">
         <div class="text-center"><img src="<?=$url.str_replace('../','',$template['logo'])?>" class="w-50" alt="logo"></div><br>
@@ -63,12 +62,11 @@ if( $routes[2] == 3 ){ $sale = ControllerGeneral::ctrRecord('single', 'sales', [
     <div id="blqTbl">
         <?php if( $routes[2] == 1 ): $products = json_decode($data['products'] ?? '[]', true); ?>
             <table class="tbl table-sm w-100">
-                <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
+                <thead class="text-center"><th>Producto</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
                 <tbody>
                     <?php foreach( $products as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
                     <tr class="text-center">
                         <td class="text-start"><?=$value['pro']?></td>
-                        <td class="text-start"><?=$value['siz']?></td>
                         <td><?=number_format( $value['pri'] )?></td>
                         <td><?=$value['qty']?></td>
                         <td class="text-end"><?=number_format( $tot )?></td>
@@ -98,12 +96,11 @@ if( $routes[2] == 3 ){ $sale = ControllerGeneral::ctrRecord('single', 'sales', [
         <?php if( $routes[2] == 2 ): $products_in = json_decode($data['products_in'] ?? '[]', true); ?>
             <p class="text-center">Devolución</p>
             <table class="tbl table-sm w-100">
-                <thead class="text-center"><th>Producto</th><th>Talla</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
+                <thead class="text-center"><th>Producto</th><th>Valor</th><th>Cant</th><th>Total</th></thead>
                 <tbody>
                     <?php foreach( $products_in as $key => $value ): $tot = $value['pri'] * $value['qty']; ?>
                     <tr class="text-center">
                         <td class="text-start"><?=$value['pro']?></td>
-                        <td class="text-start"><?=$value['siz']?></td>
                         <td><?=number_format( $value['pri'] )?></td>
                         <td><?=$value['qty']?></td>
                         <td class="text-end"><?=number_format( $tot )?></td>
