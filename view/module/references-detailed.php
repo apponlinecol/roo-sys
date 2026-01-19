@@ -107,32 +107,32 @@ if (isset($routes[2]) && is_numeric($routes[2])) {
                                             </div>
                                         </div>
                                         <div class="col-md-12 mt-3">
-                                                <div class="card" id="blqImages">
-                                                    <a class="btn vertical-center boxIcon" data-bs-toggle="collapse" href="#bodyAvailable">
-                                                        <span>Existencias</span> <i class="fas fa-angle-up ms-auto text-sm"></i>
-                                                    </a>
-                                                    <div class="collapse show pb-1 m-1" id="bodyAvailable">
-                                                        <div class="card">
-                                                            <div class="table-responsive p-1">
-                                                                <table class="table table-sm text-sm mb-0" id="tblAvailability">
-                                                                    <thead>
-                                                                        <tr> <th>Cantidad</th> <th>Tamaño</th> <th>Color</th> <th>UPC</th> <th>Acciones</th> </tr>
-                                                                    </thead>
-                                                                    <tbody> </tbody>
-                                                                    <tfoot>
-                                                                        <tr>
-                                                                            <td> <?=renderInputField([ 'name'=>'qty', 'place'=>'Cantidad', 'class'=>'formatWhole text-center', 'reqClass'=>'rAva' ])?> </td>
-                                                                            <td> <?=renderSelectField([ 'name'=>'size', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'size', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
-                                                                            <td> <?=renderSelectField([ 'name'=>'color', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'color', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
-                                                                            <td> <button class="btn btn-corporate" id="btnAvailable" type="button" > <i class="far fa-check-square"></i> </button> </td> <td></td>
-                                                                        </tr>
-                                                                    </tfoot>
-                                                                </table>
-                                                            </div>
+                                            <div class="card" id="blqImages">
+                                                <a class="btn vertical-center boxIcon" data-bs-toggle="collapse" href="#bodyAvailable">
+                                                    <span>Existencias</span> <i class="fas fa-angle-up ms-auto text-sm"></i>
+                                                </a>
+                                                <div class="collapse show pb-1 m-1" id="bodyAvailable">
+                                                    <div class="card">
+                                                        <div class="table-responsive p-1">
+                                                            <table class="table table-sm text-sm mb-0" id="tblAvailability">
+                                                                <thead>
+                                                                    <tr> <th>Cantidad</th> <th>Tamaño</th> <th>Color</th> <th>UPC</th> <th>Acciones</th> </tr>
+                                                                </thead>
+                                                                <tbody> </tbody>
+                                                                <tfoot>
+                                                                    <tr>
+                                                                        <td> <?=renderInputField([ 'name'=>'qty', 'place'=>'Cantidad', 'class'=>'formatWhole text-center', 'reqClass'=>'rAva' ])?> </td>
+                                                                        <td> <?=renderSelectField([ 'name'=>'size', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'size', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
+                                                                        <td> <?=renderSelectField([ 'name'=>'color', 'data'=>$tags, 'filterField'=>'type', 'filterValue'=>'color', 'valueField'=>'code', 'textField'=>'name', 'class'=>'text-center', 'reqClass'=>'rAva' ])?> </td>
+                                                                        <td> <button class="btn btn-corporate" id="btnAvailable" type="button" > <i class="far fa-check-square"></i> </button> </td> <td></td>
+                                                                    </tr>
+                                                                </tfoot>
+                                                            </table>
                                                         </div>
                                                     </div>
                                                 </div>
                                             </div>
+                                        </div>
                                         <div class="d-flex mt-2">
                                             <button type="button" class="btn btn-corporate btn-sm ms-auto" id="btnUpdateStore"> Guardar cambios </button>
                                         </div>
