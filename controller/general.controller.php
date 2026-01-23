@@ -9,9 +9,23 @@ class ControllerGeneral{
         $response = ModelsGeneral::mdlInsertRow( $table, $data );
         return $response;
     }
+
     static public function ctrUpdateRow( string $table, array $data ) {
         $response = ModelsGeneral::mdlUpdateRow( $table, $data );
         return $response;
+    }
+    static public function ctrUpdateInventory($products, $terminal_id, $operation = 'decrease') {
+        $products = is_array($products) ? $products : json_decode($products, true);
+        $symbol = ($operation == 'decrease') ? '-' : '+';
+        try {
+            foreach ($products as $row) {
+                $dataUpdate = [ 'id' => $row['ids'], 'terminal_id' => $terminal_id, 'quantity' => $row['qty'] ];   
+                $res = ModelsGeneral::mdlUpdateRowAtomic('storages', $dataUpdate, $symbol);
+                if ($res === false) { throw new Exception("Error al actualizar el producto ID: " . $row['ids']); }
+            }
+            return "ok";
+        }
+        catch (Exception $e) { throw $e; }
     }
 
     static public function ctrDeleteRow(string $table, array $conditions) {
@@ -34,4 +48,5 @@ class ControllerGeneral{
         return $response;
     }
 
+    
 }

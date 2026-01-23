@@ -11,7 +11,6 @@ class ModelsGeneral {
         'price1', 'price2', 'price3', 'discount_percentage'
     ];
 
-
     static public function mdlRecord(string $type, string $table, array $filters = [], array $options = []): array|string|false {
         $conn = self::getConnection();
         if (!$conn) return 'Error al conectar con la base de datos';
@@ -91,6 +90,7 @@ class ModelsGeneral {
         }
         finally { $stmt = null; }
     }
+
     static public function mdlUpdateRow( string $table, array $data ) : mixed {
         $conn = self::getConnection();
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) { throw new InvalidArgumentException("Nombre de tabla inválido."); }
@@ -117,6 +117,36 @@ class ModelsGeneral {
             error_log($mensaje, 3, __DIR__ . '/../error.log');
             return false;
         }
+        finally { $stmt = null; }
+    }
+    static public function mdlUpdateRowAtomic(string $table, array $data, string $operator = '-') : mixed {
+        $conn = self::getConnection();
+        
+        if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) { throw new InvalidArgumentException("Nombre de tabla inválido."); }
+        if (!isset($data['id'])) { throw new InvalidArgumentException("El campo 'id' es obligatorio."); }
+        
+        $op = ($operator === '+') ? '+' : '-';
+
+        try {
+            $fields = array_keys(array_filter($data, fn($k) => !in_array($k, ['id', 'terminal_id']), ARRAY_FILTER_USE_KEY));
+        
+            $setClause = implode(', ', array_map(fn($f) => "`$f` = `$f` $op :$f", $fields));
+
+            $whereClause = "`id` = :id";
+            if (isset($data['terminal_id'])) { $whereClause .= " AND `terminal_id` = :terminal_id"; }
+
+            $sql = "UPDATE `$table` SET $setClause WHERE $whereClause";
+            $stmt = $conn->prepare($sql);
+
+            foreach ($data as $key => $value) {
+                $paramType = (is_int($value)) ? PDO::PARAM_INT : PDO::PARAM_STR;
+                $stmt->bindValue(":$key", $value, $paramType);
+            }
+
+            $stmt->execute();
+            return (int) $data['id'];
+        }
+        catch (PDOException $e) { $fecha = date('[Y-m-d H:i:s]'); $mensaje = "$fecha-Error en mdlUpdateRowAtomic: " . $e->getMessage() . PHP_EOL; error_log($mensaje, 3, __DIR__ . '/../error.log'); return false; }
         finally { $stmt = null; }
     }
 
@@ -188,8 +218,6 @@ class ModelsGeneral {
         }
         finally { $stmt = null; }
     }
-
-
     static public function mdlExecuteQuery( string $query, array $params = [] ): array|false {
         $conn = self::getConnection();
 
@@ -208,7 +236,6 @@ class ModelsGeneral {
         finally { $stmt = null; }
     }
 
-    
     static public function mdlDeleteConditions( string $table, array $conditions ): bool {
         $conn = self::getConnection();
         if (!preg_match('/^[a-zA-Z0-9_]+$/', $table)) { throw new InvalidArgumentException("Nombre de tabla inválido."); }
@@ -235,4 +262,5 @@ class ModelsGeneral {
         finally { $stmt = null; }
     }
 
+    
 }

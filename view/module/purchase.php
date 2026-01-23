@@ -136,7 +136,7 @@ $colors = array_values(
                             <h6 class="text-center text-corporate mb-2">Referencias asociadas al proveedor</h6>
                             <div class="table-responsive mb-3">
                                 <table class="table table-sm text-sm w-100" id="tblProducts">
-                                    <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Costo</th> </thead>
+                                    <thead> <th></th> <th>Ref</th> <th>Producto</th> <th>Costo</th> <th>Existencias</th> </thead>
                                 </table>
                             </div>
                         </div>

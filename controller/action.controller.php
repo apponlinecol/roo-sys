@@ -30,12 +30,7 @@ class ControllerAction {
             
             if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar la venta. Inténtelo nuevamente.', 'error'); return; }
 
-            $products = json_decode($data['products'], true);
-            foreach ($products as $row) {
-                $ids = $row['ids'] ;                
-                $exiSto = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>$terminal_id, 'id'=>$ids ]);
-                if ($exiSto) { ControllerGeneral::ctrUpdateRow('storages', [ 'id'=>$exiSto['id'], 'quantity'=>($exiSto['quantity'] ?? 0) - $row['qty'] ]); }
-            }
+            ControllerGeneral::ctrUpdateInventory($data['products'], $terminal_id, 'decrease');
 
             localStorageClear();
             $print = $_POST['sell'] == 'large' ? 'print-laptop' : 'print' ;
@@ -140,70 +135,67 @@ class ControllerAction {
     }
 
     static public function purchase(): void {
-        if (isset($_POST['purchase'])){
+        if (!isset($_POST['purchase'])) return;
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método no permitido.', 'error'); return; }
 
-            if( $_SERVER['REQUEST_METHOD'] !== 'POST') { alert('Error', 'Método de solicitud no permitido.', 'error'); return; }
+        $lastPurchase = ControllerGeneral::ctrRecord('single', 'purchases', ['status' => ['op' => '!=', 'val' => 0]], ['order' => 'ORDER BY id DESC', 'limit' => 'LIMIT 1']);
+        $data = ['purchase' => ($lastPurchase ? $lastPurchase['purchase'] + 1 : 1)];
 
-            $purchace = ControllerGeneral::ctrRecord( 'single', 'purchases', ['status' => ['op' => '!=', 'val' => 0]], ['order' => 'ORDER BY id DESC', 'limit' => 'LIMIT 1'] );
-
-            $num = $purchace ? $purchace['purchase'] + 1 : 1;
-            $data = ['purchase' => $num];
-
-            foreach ($_POST as $field => $value) {
-                if ($field === 'purchase' || $value === '') continue;
-                $value = trim($value);
-                $data[$field] = in_array($field, ['cash', 'card', 'other', 'bank']) ? str_replace('.', '', $value) : $value;
-            }
-
-            $reply = ($_POST['id'] == 0)
-                ? ModelsGeneral::mdlInsertRow('purchases', $data)
-                : ModelsGeneral::mdlUpdateRow('purchases', $data);
-
-            if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar la compra. Inténtelo nuevamente.', 'error'); return; }
-
-            $products = json_decode($data['products'], true);
-
-            foreach ($products as $row) {
-                $idr  = $row['idr'] ?? 0;
-                $qty = $row['qty'] ?? 0;
-                $size = $row['size'] ;
-                $color = $row['color'] ;
-                $barCode = $row['barCode'];
-
-                $existStorage = ControllerGeneral::ctrRecord('single', 'storages', [ 'terminal_id'=>0, 'idr'=>$idr, 'size'=>$size, 'color'=>$color ]);
-
-                if ($existStorage) { ControllerGeneral::ctrUpdateRow('storages', [ 'id'=>$existStorage['id'], 'quantity'=>($existStorage['quantity'] ?? 0) + $qty ]); }
-                else { ControllerGeneral::ctrInsertRow('storages', [ 'terminal_id'=>0, 'terminal_name'=>'bodega', 'idr'=>$idr, 'ref'=>$row['ref'], 'product'=>$row['ele'], 'size'=>$size, 'color'=>$color, 'quantity'=>$qty, 'upc'=>$barCode ]); }
-                    
-                $references = ControllerGeneral::ctrRecord('single', 'references', ['id' => $idr]);
-
-                $dbSizes = !empty($references['size']) ? json_decode($references['size'], true) : [];
-                $dbColor = !empty($references['color']) ? json_decode($references['color'], true) : [];
-                $dbAvail = !empty($references['available']) ? json_decode($references['available'], true) : [];
-
-                if (!in_array($size, $dbSizes)) { $dbSizes[] = $size; }
-                if (!in_array($color, $dbColor)) { $dbColor[] = $color; }
-
-                $map = [];
-                foreach ($dbAvail as $item) {
-                    $key = $item['size'] . '|' . $item['color'];
-                    $item['qty'] = intval($item['qty']);
-                    $map[$key] = [ 'size' => $item['size'], 'color' => $item['color'], 'qty' => $item['qty'], 'barCode' => $item['barCode'] ];
-                }
-
-                $key = $size . '|' . $color;
-
-                if (!isset($map[$key])) { $map[$key] = [ 'size' => $size, 'color' => $color, 'qty' => $qty, 'barCode' => $barCode ]; }
-                else { $map[$key]['qty'] += $qty; }
-
-                $dbAvail = array_values($map);
-
-                ModelsGeneral::mdlUpdateRow('references', [ 'id' => $idr, 'stock' => ($references['stock'] ?? 0) + $qty, 'size' => json_encode($dbSizes, JSON_UNESCAPED_UNICODE), 'color' => json_encode($dbColor, JSON_UNESCAPED_UNICODE), 'available' => json_encode($dbAvail, JSON_UNESCAPED_UNICODE) ]);
-            }
-
-            localStorageClear();
-            alert('Datos guardados con éxito', 'Los datos de la compra fueron guardados correctamente.', 'success');
+        foreach ($_POST as $field => $value) {
+            if ($field === 'purchase' || $value === '') continue;
+            $data[$field] = in_array($field, ['cash', 'card', 'other', 'bank']) ? str_replace('.', '', trim($value)) : trim($value);
         }
+
+        $reply = ($_POST['id'] == 0) ? ModelsGeneral::mdlInsertRow('purchases', $data) : ModelsGeneral::mdlUpdateRow('purchases', $data);
+        if (!is_numeric($reply)) { alert('Error', 'No se pudo guardar la compra.', 'error'); return; }
+
+        $products = json_decode($data['products'], true);
+        $refGroups = [];
+
+        foreach ($products as $row) {
+            $idr = $row['idr'];
+            $qty = intval($row['qty']);
+
+            $existStorage = ControllerGeneral::ctrRecord('single', 'storages', ['terminal_id' => 0, 'idr' => $idr, 'size' => $row['size'], 'color' => $row['color']]);
+            
+            if ($existStorage) { ModelsGeneral::mdlUpdateRowAtomic('storages', ['id' => $existStorage['id'], 'quantity' => $qty], '+'); }
+            else {
+                ModelsGeneral::mdlInsertRow('storages', [
+                    'terminal_id' => 0, 'terminal_name' => 'bodega', 'idr' => $idr, 'ref' => $row['ref'], 
+                    'product' => $row['ele'], 'size' => $row['size'], 'color' => $row['color'], 'quantity' => $qty, 'upc' => $row['barCode']
+                ]);
+            }
+
+            if (!isset($refGroups[$idr])) { $refGroups[$idr] = ['qty' => 0, 'variants' => []]; }
+            $refGroups[$idr]['qty'] += $qty;
+            $refGroups[$idr]['variants'][] = $row;
+        }
+
+        foreach ($refGroups as $idr => $group) {
+            $ref = ControllerGeneral::ctrRecord('single', 'references', ['id' => $idr]);
+            if (!$ref) continue;
+
+            $dbSizes = json_decode($ref['size'] ?: '[]', true);
+            $dbColors = json_decode($ref['color'] ?: '[]', true);
+            $dbAvail = json_decode($ref['available'] ?: '[]', true);
+
+            $map = array_reduce($dbAvail, function($carry, $item) { $key = $item['size'] . '|' . $item['color']; $carry[$key] = $item; return $carry; }, []);
+
+            foreach ($group['variants'] as $v) {
+                if (!in_array($v['size'], $dbSizes)) $dbSizes[] = $v['size'];
+                if (!in_array($v['color'], $dbColors)) $dbColors[] = $v['color'];
+
+                $key = $v['size'] . '|' . $v['color'];
+                if (!isset($map[$key])) { $map[$key] = ['size' => $v['size'], 'color' => $v['color'], 'qty' => $v['qty'], 'barCode' => $v['barCode']]; }
+                else { $map[$key]['qty'] += $v['qty']; }
+            }
+
+            ModelsGeneral::mdlUpdateRowAtomic('references', ['id' => $idr, 'stock' => $group['qty']], '+');
+            ModelsGeneral::mdlUpdateRow('references', [ 'id' => $idr, 'size' => json_encode($dbSizes, JSON_UNESCAPED_UNICODE), 'color' => json_encode($dbColors, JSON_UNESCAPED_UNICODE), 'available' => json_encode(array_values($map), JSON_UNESCAPED_UNICODE) ]);
+        }
+
+        localStorageClear();
+        alert('Éxito', 'Compra e inventario actualizados.', 'success');
     }
 
     static public function expenses(): void {
@@ -245,6 +237,11 @@ class ControllerAction {
                 : ModelsGeneral::mdlUpdateRow('changes_returns', $data);
 
             if (!is_numeric($reply)) { alert('Ocurrió un error', 'No se pudo guardar el cambio/devolución. Inténtelo nuevamente.', 'error'); return; }
+
+            $terminal_id = $_POST['terminal_id'] ;
+
+            ControllerGeneral::ctrUpdateInventory($data['products_out'], $terminal_id, 'decrease');
+            ControllerGeneral::ctrUpdateInventory($data['products_in'], $terminal_id, '');
 
             localStorageClear();
             $print = $_POST['changesReturns'] == 'large' ? 'print-laptop' : 'print' ;
@@ -371,6 +368,5 @@ class ControllerAction {
 
         }
     }
-
 
 }
